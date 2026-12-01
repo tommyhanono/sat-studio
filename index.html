@@ -1099,6 +1099,8 @@
   .li-k .v{font-family:var(--serif);font-size:1.55rem;font-weight:700;color:#f3efe4;font-variant-numeric:tabular-nums;line-height:1.1}
   .li-k .l{font-size:.76rem;color:#aab4c8;margin-top:4px;line-height:1.35}
   .li-k .v.warn{color:#f0b27a}
+  .li-sep{color:#6b7fa3;font-weight:400}
+  .li-hora{font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin-bottom:2px}
   .li-k input{width:86px;background:transparent;border:none;border-bottom:1px dashed #6b7fa3;color:#f3efe4;font-family:var(--serif);font-size:1.45rem;font-weight:700;padding:0;min-height:36px}
   .li-body{padding:0 calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left))}
   .li-h2{font-family:var(--serif);font-size:1.35rem;font-weight:700;color:var(--navy);margin:34px 0 6px}
@@ -7259,6 +7261,20 @@ function liStats(){
   return { total: total, ok: ok, ultima: ultima, mocks: mocks, ritmo: ritmo, dom: dom, rank: rank };
 }
 
+/* Los puntajes que importan: el oficial de la última vez (perfil), la meta por
+   sección (perfil) y lo que dice el simulacro más reciente de cada sección aquí.
+   Todo es opcional: si un dato no está, la tarjeta lo dice en vez de inventarlo. */
+function liMd(){ return (currentUser && currentUser.user_metadata) || {}; }
+function liNum(v){ var n = parseInt(v, 10); return isNaN(n) ? null : n; }
+function liUltimoMock(st, sec){
+  var m = null;
+  st.mocks.forEach(function(e){
+    var sc = sec === 'rw' ? e.mock.rwScore : e.mock.mathScore;
+    if(typeof sc === 'number' && (e.mock.kind === sec || e.mock.kind === 'full')) m = { score: sc, date: e.date, real: e.mock.kind === 'full' };
+  });
+  return m;
+}
+
 /* ---- lanzadores ---- */
 function liLanzar(set, mode, bloque){
   if(!set || !set.questions || !set.questions.length){ toast('No hay preguntas para eso todavía.', true); return; }
@@ -7336,7 +7352,57 @@ function liPlan(st){
     }
     x.bloques = B;
   });
+  /* Plan propio: si el perfil trae `lockin_plan` ({ "AAAA-MM-DD": {titulo, nota,
+     bloques:[{h, k, t, d, min}]} }), ese día se pinta con SUS horas. Las claves
+     `k` no nombran temas: `weak-rw:0` es "la destreza verbal que más puntos te
+     quita HOY", así que después de un simulacro los días siguientes apuntan solos
+     a lo que el simulacro destapó. */
+  var propio = liMd().lockin_plan;
+  if(propio && typeof propio === 'object'){
+    dias.forEach(function(x){
+      var dp = propio[liISO(x.d)]; if(!dp || !Array.isArray(dp.bloques)) return;
+      x.titulo = String(dp.titulo || x.titulo || ''); x.nota = String(dp.nota || '');
+      x.bloques = dp.bloques.map(function(bq, i){ return liBloque(st, liISO(x.d), i, bq, rw, ma); });
+    });
+  }
   return { faltan: faltan, dias: dias, recortado: faltan > 13 };
+}
+
+function liProxMock(st, kind, real){
+  var usados = {};
+  st.mocks.forEach(function(e){ if(e.mock.kind === kind && !!e.mock.real === !!real && typeof e.mock.num === 'number') usados[e.mock.num] = 1; });
+  for(var n = 1; n < 40; n++) if(!usados[n]) return n;
+  return 1;
+}
+function liBloque(st, iso, i, bq, rw, ma){
+  var k = String(bq.k || 'nota'), id = iso + '|' + i + '|' + k, partes = k.split(':'), base = partes[0], arg = liNum(partes[1]);
+  var b = { id: id, t: String(bq.t || ''), d: String(bq.d || ''), min: liNum(bq.min) || 0, h: String(bq.h || ''), run: null };
+  function skillB(lista, n){
+    var r = lista[(arg || 0) % Math.max(1, lista.length)]; if(!r) return;
+    b.t = b.t || r.x.t;
+    b.d = (b.d ? b.d + ' · ' : '') + r.x.dom + ' · ' + (r.pct == null ? 'sin datos tuyos todavía' : r.pct + ' % en ' + r.n) + ' · se elige sola con tus datos de hoy';
+    b.run = function(bid){ liLanzar(liSkillSet(r.x.k, n), 'drill', bid); };
+  }
+  if(base === 'weak-rw') skillB(rw, 12);
+  else if(base === 'weak-math') skillB(ma, 10);
+  else if(base === 'redo'){ var n = arg || 10; b.t = b.t || 'Lo que ya fallaste'; b.run = function(bid){ liLanzar(liRedoSet(n), 'drill', bid); }; }
+  else if(base === 'pace-rw' || base === 'pace-math'){ var sc = base === 'pace-rw' ? 'rw' : 'math';
+    b.t = b.t || ('Ritmo de ' + (sc === 'rw' ? 'verbal' : 'math') + ' con reloj');
+    b.run = function(bid){ liLanzar(fastBuildPace(sc, arg || 10), 'exam', bid); }; }
+  else if(base === 'mini-rw' || base === 'mini-math'){ var ms = base === 'mini-rw' ? 'rw' : 'math';
+    b.run = function(bid){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = bid; startDailyMini(ms); }; }
+  else if(base === 'mock-rw' || base === 'mock-math' || base === 'mock-full'){
+    var kind = base === 'mock-rw' ? 'rw' : (base === 'mock-math' ? 'math' : 'full');
+    var real = kind !== 'rw', num = liProxMock(st, kind, real);
+    // Si ya se hizo ese día, el título nombra el que se hizo, no el siguiente.
+    st.mocks.forEach(function(e){ if(e.mock.kind === kind && String(e.date || '').slice(0, 10) === iso && typeof e.mock.num === 'number') num = e.mock.num; });
+    var seed = kind === 'rw' ? 100 + num : (kind === 'math' ? 600 + num : 500 + num);
+    b.t = b.t || (kind === 'rw' ? 'English Mock ' + num : (kind === 'math' ? 'Sharp Math Mock ' + num : 'Realistic Hard Mock ' + num));
+    // Un simulacro se da por hecho si hay uno de ese tipo con la fecha de ese día.
+    b.auto = st.mocks.some(function(e){ return e.mock.kind === kind && String(e.date || '').slice(0, 10) === iso; });
+    b.run = function(){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = null; startMock(kind, num, seed, real ? 'real' : undefined); };
+  }
+  return b;
 }
 
 /* ---- las fichas (contenido fijo de estudio, no datos de nadie) ---- */
@@ -7407,7 +7473,12 @@ function liFichas(){
 function lockinHTML(){
   var st = liStats(), plan = liPlan(st), hechos = liState().hechos, hoyISO = liISO(liHoy());
   LI_ACC = {};
-  var est = estimadoActual(), meta = targetScore();
+  var est = estimadoActual(), meta = targetScore(), md = liMd();
+  var oct = { t: liNum(md.last_score), rw: liNum(md.last_rw), m: liNum(md.last_math) };
+  var obj = { min: liNum(md.target_min), rw: liNum(md.target_rw), m: liNum(md.target_math) };
+  var mRW = liUltimoMock(st, 'rw'), mM = liUltimoMock(st, 'math');
+  var ahoraRW = mRW ? mRW.score : oct.rw, ahoraM = mM ? mM.score : oct.m;
+  function falta(a, b){ return (a == null || b == null) ? '—' : (b - a > 0 ? '+' + (b - a) : '✓'); }
   var sinPracticar = st.ultima ? Math.round((liHoy() - st.ultima) / 86400000) : null;
   function seg(sc){ var r = st.ritmo[sc]; return r.n >= 3 ? Math.round(r.ms / r.n / 1000) : null; }
   var sRW = seg('rw'), sM = seg('math');
@@ -7430,15 +7501,17 @@ function lockinHTML(){
       '<div><h1 class="li-title">' + titular + '</h1><p class="li-sub">' + sub + '</p>' +
       '<div class="li-date"><label for="li-ed">Fecha del examen</label><input type="date" id="li-ed" value="' + escAttr(examDateStr() || '') + '"></div></div></div>' +
     '<div class="li-strip">' +
-      '<div class="li-k"><div class="v">' + (est == null ? '—' : est) + '</div><div class="l">estimado de tu práctica (aproximado)</div></div>' +
-      '<div class="li-k"><div class="v"><input type="number" id="li-meta" min="400" max="1600" step="10" inputmode="numeric" aria-label="Puntaje meta" value="' + escAttr(meta || '') + '" placeholder="meta"></div><div class="l">tu meta (escríbela)</div></div>' +
-      '<div class="li-k"><div class="v' + (sinPracticar != null && sinPracticar > 14 ? ' warn' : '') + '">' + (sinPracticar == null ? '—' : sinPracticar) + '</div><div class="l">días desde tu última práctica aquí</div></div>' +
-      '<div class="li-k"><div class="v">' + st.total + '</div><div class="l">preguntas contestadas · ' + (st.total ? Math.round(100 * st.ok / st.total) : 0) + ' % bien</div></div>' +
+      (oct.t != null
+        ? '<div class="li-k"><div class="v">' + oct.t + '</div><div class="l">tu SAT anterior' + (md.last_date ? ' (' + escHtml(liFecha(liParse(md.last_date))) + ')' : '') + ' · verbal ' + (oct.rw == null ? '—' : oct.rw) + ' · math ' + (oct.m == null ? '—' : oct.m) + '</div></div>'
+        : '<div class="li-k"><div class="v">' + (est == null ? '—' : est) + '</div><div class="l">estimado de tu práctica (aproximado)</div></div>') +
+      '<div class="li-k"><div class="v"><input type="number" id="li-meta" min="400" max="1600" step="10" inputmode="numeric" aria-label="Puntaje meta" value="' + escAttr(meta || '') + '" placeholder="meta"></div><div class="l">tu meta' + (obj.min ? ' · mínimo ' + obj.min : ' (escríbela)') + (obj.rw && obj.m ? ' · verbal ' + obj.rw + ' + math ' + obj.m : '') + '</div></div>' +
+      '<div class="li-k"><div class="v">' + (mRW ? mRW.score : '—') + ' <span class="li-sep">·</span> ' + (mM ? mM.score : '—') + '</div><div class="l">verbal · math en tu último simulacro aquí' + (mRW || mM ? '' : ' (todavía ninguno)') + '</div></div>' +
+      '<div class="li-k"><div class="v">' + falta(ahoraRW, obj.rw) + ' <span class="li-sep">·</span> ' + falta(ahoraM, obj.m) + '</div><div class="l">lo que falta en verbal · math' + (mRW || mM ? ' (desde tu simulacro)' : ' (desde tu SAT anterior)') + '</div></div>' +
     '</div></div></div>';
 
   h += '<div class="li-body"><div class="li-wrap">';
 
-  if(st.total < 300){
+  if(st.total < 300 && oct.t == null){
     h += '<div class="li-honest"><b>Ojo con los números.</b> Son ' + st.total + ' preguntas' +
       (st.ultima ? ', la última el ' + escHtml(liFecha(st.ultima)) : '') +
       (st.mocks.length ? '' : ', y ningún simulacro completo aquí') +
@@ -7480,10 +7553,10 @@ function lockinHTML(){
       h += '<section class="li-day' + (esHoy ? ' hoy' : '') + '"><div class="li-dh"><h3>' + escHtml(liFecha(x.d).replace(/^./, function(c){ return c.toUpperCase(); })) + ' · ' + escHtml(x.titulo) + '</h3><span class="tag">' + tag + '</span></div>' +
         '<p class="li-dnote">' + escHtml(x.nota) + '</p><ul class="li-blocks">' +
         x.bloques.map(function(b){
-          var on = !!hechos[b.id];
+          var on = !!hechos[b.id] || !!b.auto;
           if(b.run) LI_ACC['go-' + b.id] = function(){ b.run(b.id); };
           return '<li class="li-b' + (on ? ' hecho' : '') + '"><label class="li-chk"><input type="checkbox" data-li-chk="' + escAttr(b.id) + '"' + (on ? ' checked' : '') + ' aria-label="Hecho: ' + escAttr(b.t) + '"></label>' +
-            '<div><div class="t">' + escHtml(b.t) + (b.min ? '<span class="li-min">' + (b.min >= 60 ? Math.floor(b.min / 60) + ' h ' + (b.min % 60 ? b.min % 60 + ' min' : '') : b.min + ' min') + '</span>' : '') + '</div><div class="d">' + escHtml(b.d) + '</div></div>' +
+            '<div>' + (b.h ? '<div class="li-hora">' + escHtml(b.h) + '</div>' : '') + '<div class="t">' + escHtml(b.t) + (b.min ? '<span class="li-min">' + (b.min >= 60 ? Math.floor(b.min / 60) + ' h ' + (b.min % 60 ? b.min % 60 + ' min' : '') : b.min + ' min') + '</span>' : '') + '</div><div class="d">' + escHtml(b.d) + '</div></div>' +
             (b.run ? '<button class="li-go' + (on ? ' sec' : '') + '" data-li="go-' + escAttr(b.id) + '">' + (on ? 'Otra vez' : 'Empezar') + '</button>' : '') + '</li>';
         }).join('') + '</ul></section>';
     });
@@ -7503,9 +7576,19 @@ function liVista(){
     var a = document.getElementById('view-admin'); a.parentNode.insertBefore(v, a.nextSibling); }
   return v;
 }
-function openLockin(){
+function openLockin(refrescado){
   if(!esAdmin()) return;
   var v = liVista();
+  if(!refrescado && authAvailable() && typeof SB !== 'undefined' && SB && SB.auth && SB.auth.getUser){
+    SB.auth.getUser().then(function(r){
+      var u = r && r.data && r.data.user;
+      if(u && currentUser && u.id === currentUser.id){
+        var antes = JSON.stringify(currentUser.user_metadata || {});
+        currentUser = u; sincronizarPerfil();
+        if(JSON.stringify(u.user_metadata || {}) !== antes && !document.getElementById('view-lockin').classList.contains('hidden')) openLockin(true);
+      }
+    }).catch(function(e){ intenta(function(){ console.warn('Lock In: no se pudo refrescar el perfil', e); }, 'warn'); });
+  }
   conBanco(function(){
     v.innerHTML = lockinHTML();
     mostrarSolo('view-lockin');
