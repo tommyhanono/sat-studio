@@ -450,6 +450,7 @@
   .atable tbody tr:hover{background:#f7f8fc}
   .rtag{font-size:.68rem;font-weight:700;text-transform:uppercase;border-radius:5px;padding:2px 7px;background:#eef0f6;color:var(--gray-mid)}
   .rtag.radm{background:var(--blue-soft);color:var(--blue-dark)}
+  .uc-lock{background:var(--navy) !important;color:#e2bf6f !important;border-color:var(--gold) !important}
   .uc-admin{background:var(--blue-soft);color:var(--blue-dark);border:1px solid var(--blue);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700;cursor:pointer;margin-right:2px}
   .uc-admin:hover{background:var(--blue);color:#fff}
 
@@ -1070,6 +1071,101 @@
     .f-chip{min-height:44px;padding:9px 15px}
     .mini{min-height:44px}
     .sb-more{min-height:44px}
+  }
+
+  /* ============ LOCK IN (solo admin) ============
+     La página personal de Tommy para la semana del examen. Mismo papel, navy y
+     dorado del resto de la app; lo único que cambia es la cabecera, que es una
+     banda navy con la cuenta regresiva en dorado: es la pantalla de "hoy toca". */
+  #view-lockin{min-height:100vh;background:var(--paper);
+    padding:0 0 calc(80px + env(safe-area-inset-bottom))}
+  .li-band{background:var(--navy);color:#f3efe4;
+    padding:calc(26px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 30px calc(20px + env(safe-area-inset-left))}
+  .li-wrap{max-width:980px;margin:0 auto}
+  .li-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .li-kicker{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#d9c08a;font-weight:700}
+  .li-back{background:transparent;color:#f3efe4;border:1px solid rgba(243,239,228,.45);border-radius:999px;padding:10px 20px;font-weight:600;min-height:44px}
+  .li-back:hover{background:rgba(243,239,228,.08)}
+  .li-hero{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:end;margin-top:22px}
+  .li-count{font-family:var(--serif);font-size:5.6rem;line-height:.85;font-weight:700;color:#e2bf6f;font-variant-numeric:tabular-nums}
+  .li-count small{display:block;font-family:var(--sans);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:#d9c08a;margin-top:10px;font-weight:700}
+  .li-title{font-family:var(--serif);font-size:2.3rem;font-weight:700;letter-spacing:-.015em;line-height:1.05}
+  .li-sub{color:#c9cfdc;margin-top:8px;font-size:.98rem;line-height:1.5;max-width:560px}
+  .li-sub b{color:#f3efe4}
+  .li-date{margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#c9cfdc;font-size:.9rem}
+  .li-date input{background:#13294a;color:#f3efe4;border:1px solid #3a5480;border-radius:8px;padding:8px 10px;min-height:44px;color-scheme:dark}
+  .li-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}
+  .li-k{background:#13294a;border:1px solid #243f6b;border-radius:12px;padding:12px 14px}
+  .li-k .v{font-family:var(--serif);font-size:1.55rem;font-weight:700;color:#f3efe4;font-variant-numeric:tabular-nums;line-height:1.1}
+  .li-k .l{font-size:.76rem;color:#aab4c8;margin-top:4px;line-height:1.35}
+  .li-k .v.warn{color:#f0b27a}
+  .li-k input{width:86px;background:transparent;border:none;border-bottom:1px dashed #6b7fa3;color:#f3efe4;font-family:var(--serif);font-size:1.45rem;font-weight:700;padding:0;min-height:36px}
+  .li-body{padding:0 calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left))}
+  .li-h2{font-family:var(--serif);font-size:1.35rem;font-weight:700;color:var(--navy);margin:34px 0 6px}
+  .li-lead{color:var(--gray-mid);font-size:.94rem;line-height:1.55;margin-bottom:14px;max-width:700px}
+  .li-honest{background:var(--gold-soft);border-left:4px solid var(--gold);border-radius:0 10px 10px 0;padding:12px 16px;color:#5a4214;font-size:.9rem;line-height:1.5;margin-top:22px}
+  /* Dónde están los puntos */
+  .li-pts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .li-pt{background:#fff;border:1px solid #e3e6ef;border-radius:12px;padding:14px 16px;box-shadow:var(--sombra);display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+  .li-rk{font-family:var(--serif);font-size:1.5rem;font-weight:700;color:var(--gold);width:28px;text-align:center}
+  .li-pt h4{font-family:var(--serif);font-size:1.02rem;color:var(--navy);line-height:1.25}
+  .li-pt .m{font-size:.8rem;color:var(--gray-mid);margin-top:3px;line-height:1.4}
+  .li-bar{height:6px;border-radius:3px;background:#e9ecf4;margin-top:7px;overflow:hidden}
+  .li-bar i{display:block;height:100%;background:var(--navy-soft)}
+  .li-bar i.bajo{background:var(--red)} .li-bar i.medio{background:var(--gold)}
+  .li-lost{text-align:right}
+  .li-lost b{font-family:var(--serif);font-size:1.3rem;color:var(--red);display:block;line-height:1}
+  .li-lost span{font-size:.7rem;color:var(--gray-mid)}
+  .li-go{background:var(--blue);color:#fff;border:none;border-radius:999px;padding:9px 16px;font-weight:600;font-size:.85rem;min-height:44px;white-space:nowrap}
+  .li-go:hover{background:var(--blue-dark)}
+  .li-pgo{margin-top:10px;min-height:44px;padding:8px 16px}
+  .li-go.sec{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .li-strong{margin-top:10px;font-size:.88rem;color:var(--gray-mid);line-height:1.6}
+  .li-strong b{color:var(--green)}
+  /* Días */
+  .li-days{display:flex;flex-direction:column;gap:12px}
+  .li-day{background:#fff;border:1px solid #e3e6ef;border-radius:14px;box-shadow:var(--sombra);overflow:hidden}
+  .li-day.hoy{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft),var(--sombra-alta)}
+  .li-day.pasado{opacity:.55}
+  .li-dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 18px;border-bottom:1px solid #eef0f5;flex-wrap:wrap}
+  .li-dh h3{font-family:var(--serif);font-size:1.12rem;color:var(--navy)}
+  .li-dh .tag{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+  .li-day.hoy .li-dh{background:var(--gold-soft)}
+  .li-dnote{padding:10px 18px 0;color:var(--gray-mid);font-size:.88rem;line-height:1.5}
+  .li-blocks{list-style:none;padding:8px 10px 12px}
+  .li-b{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:10px}
+  .li-b+.li-b{border-top:1px dashed #eef0f5}
+  .li-chk{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .li-chk input{width:22px;height:22px;accent-color:var(--green);cursor:pointer}
+  .li-b .t{font-weight:600;color:var(--ink);font-size:.95rem;line-height:1.3}
+  .li-b .d{font-size:.82rem;color:var(--gray-mid);line-height:1.45;margin-top:2px}
+  .li-b.hecho .t{text-decoration:line-through;color:var(--gray-mid)}
+  .li-min{font-size:.72rem;font-weight:700;color:var(--navy-soft);background:var(--paper-2);border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}
+  /* Fichas */
+  .li-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .li-card{background:#fff;border:1px solid #e3e6ef;border-radius:12px;box-shadow:var(--sombra)}
+  .li-card>summary{list-style:none;cursor:pointer;padding:14px 18px;font-family:var(--serif);font-weight:700;color:var(--navy);font-size:1.02rem;min-height:44px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .li-card>summary::-webkit-details-marker{display:none}
+  .li-card>summary:after{content:'+';color:var(--gold);font-size:1.3rem}
+  .li-card[open]>summary:after{content:'–'}
+  .li-card .in{padding:0 18px 16px;font-size:.88rem;line-height:1.55;color:var(--ink)}
+  .li-card .in li{margin:0 0 6px 18px}
+  .li-card .in code{background:var(--paper-2);padding:1px 5px;border-radius:4px;font-size:.85rem}
+  .li-card table{border-collapse:collapse;width:100%;font-size:.82rem;margin-top:4px}
+  .li-card td,.li-card th{border-bottom:1px solid #eef0f5;padding:6px 6px;text-align:left;vertical-align:top}
+  .li-card th{color:var(--gray-mid);font-weight:600}
+  .li-card.full{grid-column:1/-1}
+  @media(max-width:720px){
+    .li-hero{grid-template-columns:1fr;gap:10px}
+    .li-count{font-size:4.2rem}
+    .li-title{font-size:1.75rem}
+    .li-strip{grid-template-columns:1fr 1fr}
+    .li-pts,.li-cards{grid-template-columns:1fr}
+    .li-pt{grid-template-columns:auto 1fr;}
+    .li-pt .li-lost{grid-column:2;text-align:left;display:flex;gap:8px;align-items:baseline}
+    .li-pt .li-pgo{width:100%}
+    .li-b{grid-template-columns:44px 1fr}
+    .li-b .li-go{grid-column:1/-1;width:100%}
   }
 </style>
     <!-- SEO y social — generado por web-launch-audit -->
@@ -6493,6 +6589,18 @@ function fallbackCopy(ta, done){
   catch(e){ done(); }
 }
 function goHome(){
+  /* Si la sesión salió de Lock In, se vuelve ahí y, si se terminó, el bloque
+     queda marcado. Se consume una sola vez: el siguiente goHome es normal. */
+  if(LOCKIN_VOLVER){
+    var terminada = !!(S && S.saved), bloque = LOCKIN_BLOQUE;
+    LOCKIN_VOLVER = false; LOCKIN_BLOQUE = null;
+    if(S && S.timerId){ clearInterval(S.timerId); S.timerId = null; }
+    S = null;
+    if(MOCK){ MOCK.active = false; MOCK = null; }
+    closeLineReader();
+    if(bloque && terminada) liMarcar(bloque, true);
+    if(esAdmin()){ openLockin(); return; }
+  }
   if(S && S.timerId){ clearInterval(S.timerId); S.timerId = null; }
   S = null;
   if(MOCK){ MOCK.active = false; MOCK = null; }
@@ -7085,6 +7193,341 @@ function closeAdmin(){
   mostrarSolo('view-home');
   renderHome();
 }
+/* ================= LOCK IN (solo admin) =================
+   La pidió Tommy el 1-dic-2026 para SU semana de examen: "una página que solo me
+   salga a mí". Es la única excepción a «nada detrás del rol admin»: la pidió así,
+   explícitamente, y es suya. Aun así no hay NADA cableado a él: los números salen
+   de su historial, la fecha de su perfil y los temas del ranking que se calcula
+   en cada visita. Si mañana la cuenta admin es de otra persona, la página le
+   sirve igual con SUS datos.
+
+   Está en español a propósito: el resto de la app es inglés porque así es el
+   examen, pero esta página es de estudio y sus notas de SAT (COMO-ESTUDIO.md del
+   vault) piden las explicaciones en español. Las preguntas que lanza siguen en
+   inglés, igual que el examen.
+
+   Qué decide la página, y con qué:
+   - "Dónde están tus puntos": preguntas que el examen trae de cada destreza
+     (peso oficial del dominio repartido entre sus destrezas) × lo que hoy fallas
+     (acierto suavizado (ok+1)/(n+2), para que 1 de 1 no sea 100 %). Es el número
+     esperado de preguntas que se te van el domingo por esa destreza.
+   - Los días: del día de hoy al examen. Sábado = Shabbat. Viernes = liviano.
+     El segundo día de estudio es el simulacro completo (si hay al menos dos):
+     el primero ataca lo más flojo, y lo que salga mal en el simulacro alimenta
+     el día siguiente vía "Redo". */
+var LOCKIN_VOLVER = false, LOCKIN_BLOQUE = null, LI_ACC = {};
+function esAdmin(){ return !!(currentUser && currentUser.app_metadata && currentUser.app_metadata.role === 'admin'); }
+function liKey(){ return 'satapp_lockin_v1__' + (currentUser ? currentUser.id : 'guest'); }
+function liState(){ var s = store.get(liKey(), null); return (s && typeof s === 'object' && s.hechos) ? s : { hechos: {} }; }
+function liMarcar(id, v){ var s = liState(); if(v) s.hechos[id] = 1; else delete s.hechos[id]; store.set(liKey(), s); }
+
+var LI_DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+var LI_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function liFecha(d){ return LI_DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + LI_MESES[d.getMonth()]; }
+function liISO(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function liHoy(){ var t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+function liParse(iso){ var p = String(iso || '').split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+
+/* Todo lo medible del historial, en una pasada. */
+function liStats(){
+  var hist = getHistory(), sk = {}, dom = {}, ritmo = { rw: { n: 0, ms: 0 }, math: { n: 0, ms: 0 } };
+  var total = 0, ok = 0, ultima = null, mocks = [];
+  hist.forEach(function(e){
+    var d = liParse(String(e.date || '').slice(0, 10));
+    if(d && (!ultima || d > ultima)) ultima = d;
+    if(e.mock && e.mock.total) mocks.push(e);
+    (e.perQuestion || []).forEach(function(p){
+      total++; if(p.ok) ok++;
+      var q = QINDEX[p.qid], s = q ? skillOf(q) : null;
+      if(s){
+        var a = sk[s.k] = sk[s.k] || { n: 0, ok: 0 }; a.n++; if(p.ok) a.ok++;
+        var dd = dom[s.dom] = dom[s.dom] || { n: 0, ok: 0 }; dd.n++; if(p.ok) dd.ok++;
+      }
+      if(p.ms && q){ var sc = q._section === 'math' ? 'math' : 'rw'; ritmo[sc].n++; ritmo[sc].ms += Math.min(p.ms, 300000); }
+    });
+  });
+  var porDom = {};
+  SAT_SKILLS.forEach(function(x){ porDom[x.dom] = (porDom[x.dom] || 0) + 1; });
+  var rank = SAT_SKILLS.map(function(x){
+    var a = sk[x.k] || { n: 0, ok: 0 };
+    var enExamen = (x.sec === 'math' ? 44 : 54) * (x.peso / 100) / porDom[x.dom];
+    var acc = (a.ok + 1) / (a.n + 2);
+    return { x: x, n: a.n, ok: a.ok, enExamen: enExamen, pierdes: enExamen * (1 - acc),
+             pct: a.n ? Math.round(100 * a.ok / a.n) : null, banco: (skillBank()[x.k] || []).length };
+  }).filter(function(r){ return r.banco >= 4; })
+    .sort(function(a, b){ return b.pierdes - a.pierdes; });
+  return { total: total, ok: ok, ultima: ultima, mocks: mocks, ritmo: ritmo, dom: dom, rank: rank };
+}
+
+/* ---- lanzadores ---- */
+function liLanzar(set, mode, bloque){
+  if(!set || !set.questions || !set.questions.length){ toast('No hay preguntas para eso todavía.', true); return; }
+  if(MOCK){ MOCK.active = false; MOCK = null; }
+  LOCKIN_VOLVER = true; LOCKIN_BLOQUE = bloque || null;
+  _beginSession(set, mode);
+}
+function liSkillSet(k, n){
+  var set = skillBuildSet(k, 'Difícil', n);
+  if(!set || set.questions.length < Math.min(6, n)) set = skillBuildSet(k, 'todo', n);
+  if(set) set.title = 'Lock In — ' + set.title;
+  return set;
+}
+function liRedoSet(n){
+  var pool = _shuffle(missedPool()).slice(0, n);
+  var m = pool.some(function(q){ return q._section === 'math'; }), r = pool.some(function(q){ return q._section !== 'math'; });
+  return { id: 'redo', title: 'Lock In — Redo my mistakes', section: m && r ? 'mixed' : (m ? 'math' : 'rw'),
+    description: 'Missed questions', minutes: Math.max(5, Math.ceil(pool.length * 1.5)), questions: pool };
+}
+function liMockNum(st){
+  var hechos = st.mocks.filter(function(e){ return /real/i.test(String(e.setTitle || '')); }).length;
+  return Math.min(6, hechos + 1);
+}
+
+/* ---- el plan de los días ---- */
+function liPlan(st){
+  var ed = liParse(examDateStr()), hoy = liHoy();
+  if(!ed) return { sinFecha: true };
+  var faltan = Math.round((ed - hoy) / 86400000);
+  if(faltan < 0) return { pasada: true, faltan: faltan };
+  var dias = [];
+  for(var i = 0; i <= Math.min(faltan, 13); i++){
+    var d = new Date(hoy); d.setDate(hoy.getDate() + i);
+    var tipo = i === faltan ? 'examen' : (d.getDay() === 6 ? 'shabbat' : (d.getDay() === 5 ? 'viernes' : 'estudio'));
+    dias.push({ d: d, i: i, tipo: tipo });
+  }
+  var estudio = dias.filter(function(x){ return x.tipo === 'estudio'; });
+  if(estudio.length >= 2) estudio[1].tipo = 'mock';
+  var rw = st.rank.filter(function(r){ return r.x.sec === 'rw'; }), ma = st.rank.filter(function(r){ return r.x.sec === 'math'; });
+  var j = 0, mockN = liMockNum(st);
+  dias.forEach(function(x){
+    var id = liISO(x.d), B = [];
+    function b(sub, t, d, min, run, modo){ B.push({ id: id + '|' + sub, t: t, d: d, min: min, run: run, modo: modo }); }
+    if(x.tipo === 'estudio'){
+      var r1 = rw[j % Math.max(1, rw.length)], m1 = ma[j % Math.max(1, ma.length)]; j++;
+      x.titulo = 'Atacar lo que más puntos te quita';
+      x.nota = 'Drill con explicación en cada pregunta. Cuando falles, di en voz alta la regla que se evaluaba y si fue de contenido, de lectura o de tiempo.';
+      b('redo', 'Lo que ya fallaste', missedPool().length + ' preguntas en tu pila; salen 10 al azar.', 12, function(id){ liLanzar(liRedoSet(10), 'drill', id); });
+      if(r1) b('rw', r1.x.t, r1.x.dom + ' · ' + (r1.pct == null ? 'sin datos tuyos todavía' : r1.pct + ' % en ' + r1.n) + ' · dificultad alta', 15, function(id){ liLanzar(liSkillSet(r1.x.k, 12), 'drill', id); });
+      if(m1) b('math', m1.x.t, m1.x.dom + ' · ' + (m1.pct == null ? 'sin datos tuyos todavía' : m1.pct + ' % en ' + m1.n) + ' · dificultad alta', 18, function(id){ liLanzar(liSkillSet(m1.x.k, 10), 'drill', id); });
+      b('pace', 'Ritmo de verbal con reloj', 'Pace Trainer: 71 s por pregunta, como el examen. Las que más fallas salen primero.', 10, function(id){ liLanzar(fastBuildPace('rw', 10), 'exam', id); });
+    } else if(x.tipo === 'mock'){
+      x.titulo = 'Simulacro completo';
+      x.nota = 'Este es el número que importa: tus ' + st.total + ' preguntas de práctica no dicen cuánto sacas, un simulacro adaptativo sí. Hazlo de corrido, con el descanso de 10 min y sin el teléfono.';
+      b('mock', 'Realistic Hard Mock ' + mockN, 'Completo y adaptativo: Reading & Writing y Math, Module 2 se gana.', 135, function(){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = null; startMock('full', mockN, 500 + mockN, 'real'); });
+      b('redo', 'Revisar lo que fallaste en el simulacro', 'Mismo día, con la cabeza fresca: cada error con su regla.', 25, function(id){ liLanzar(liRedoSet(20), 'drill', id); });
+    } else if(x.tipo === 'viernes'){
+      x.titulo = 'Liviano, y se cierra antes de Shabbat';
+      x.nota = 'Nada de temas nuevos. Lo que haces hoy es mantener el ritmo y dejar todo listo.';
+      b('mini-rw', 'Daily Verbal Mini', 'Corto y con reloj.', 10, function(id){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = id; startDailyMini('rw'); });
+      b('mini-m', 'Daily Math Mini', 'Corto y con reloj.', 12, function(id){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = id; startDailyMini('math'); });
+      b('fichas', 'Leer las fichas de abajo', 'Puntuación, concordancia, geometría y el reloj. Diez minutos.', 10, null);
+      b('bluebook', 'Bluebook listo', 'Actualizado en la laptop del examen, exam setup hecho y admission ticket guardado (sin exam setup no te dejan hacer check-in).', 10, null);
+    } else if(x.tipo === 'shabbat'){
+      x.titulo = 'Shabbat: descanso';
+      x.nota = 'Dormir bien vale más que una hora más de práctica. Cuando termine Shabbat, solo lo de abajo.';
+      b('mochila', 'Mochila', 'Admission ticket, identificación con foto, laptop cargada, cargador, lápices, agua y algo para el descanso.', 10, null);
+      b('alarma', 'Alarma', 'Hora de llegada del ticket − traslado − 60 min.', 2, null);
+      b('dormir', 'A dormir a tu hora', 'Ni Reddit ni tablas de puntajes.', 0, null);
+    } else {
+      x.titulo = 'Examen';
+      x.nota = 'Desayuno que ya conozcas. En el camino, solo la tarjeta «Las 15 del domingo».';
+      b('m1', 'Module 1 con todo', 'Decide el techo de cada sección: concentración total desde la primera pregunta.', 0, null);
+      b('reloj', 'Reloj', 'RW: la 13 con 18:30 · Math: la 15 con 14:00. Nada en blanco.', 0, null);
+    }
+    x.bloques = B;
+  });
+  return { faltan: faltan, dias: dias, recortado: faltan > 13 };
+}
+
+/* ---- las fichas (contenido fijo de estudio, no datos de nadie) ---- */
+function liFichas(){
+  return '' +
+  '<details class="li-card"><summary>Puntuación (Boundaries)</summary><div class="in"><table>' +
+    '<tr><th>Signo</th><th>Une</th><th>Ejemplo</th></tr>' +
+    '<tr><td><b>. o ;</b></td><td>Dos oraciones completas</td><td>The tide rose; the boats drifted.</td></tr>' +
+    '<tr><td><b>, + FANBOYS</b></td><td>Dos oraciones completas</td><td>The tide rose, and the boats drifted.</td></tr>' +
+    '<tr><td><b>:</b></td><td>Oración completa + lista o explicación</td><td>She had one goal: to finish.</td></tr>' +
+    '<tr><td><b>, … ,</b> o <b>— … —</b></td><td>Inciso que se puede quitar</td><td>The ship, built in 1890, sank.</td></tr>' +
+    '<tr><td><b>; however,</b></td><td>Dos oraciones + adverbio</td><td>It rained; however, we played.</td></tr>' +
+    '<tr><td><b>nada</b></td><td>Sujeto–verbo, verbo–complemento</td><td>The data from the trials show…</td></tr>' +
+    '</table><ul style="margin-top:8px"><li>Coma sola entre dos oraciones completas = <b>comma splice</b>, siempre mal.</li>' +
+    '<li>El inciso abre y cierra con el <b>mismo</b> signo: coma-coma o raya-raya.</li>' +
+    '<li>Nada de dos puntos después de un verbo: <i>The goals are: …</i> está mal.</li></ul></div></details>' +
+  '<details class="li-card"><summary>Concordancia y apóstrofos</summary><div class="in"><ul>' +
+    '<li><b>Voltea la oración</b>: busca el sujeto real, no el sustantivo más cercano. <i>The list of items <b>is</b>…</i></li>' +
+    '<li>Lo que va entre comas o después de <i>of, along with, as well as</i> no cambia el número del sujeto.</li>' +
+    '<li>Pronombre: mismo número que su antecedente. <i>The company… <b>its</b></i>, nunca <i>their</i>.</li>' +
+    '<li>Posesivo singular: <code>the scientist’s</code>; plural: <code>the scientists’</code>; <code>its</code> es posesivo, <code>it’s</code> = it is.</li>' +
+    '<li>Modificador al inicio: lo que va después de la coma tiene que ser quien hace la acción.</li></ul></div></details>' +
+  '<details class="li-card"><summary>Geometría que se te va</summary><div class="in"><ul>' +
+    '<li>Cono <code>⅓πr²h</code> · esfera <code>⁴⁄₃πr³</code> · cilindro <code>πr²h</code> · pirámide <code>⅓Bh</code>. Están en la Reference Sheet: ábrela, no la recuerdes a medias.</li>' +
+    '<li>Longitudes × k → área × k² → volumen × k³.</li>' +
+    '<li>Arco = (θ/360)·2πr · sector = (θ/360)·πr². En radianes: arco = rθ.</li>' +
+    '<li>Radio ⟂ tangente. Ecuación de círculo: completa cuadrados para sacar centro y radio.</li>' +
+    '<li>30-60-90: x, x√3, 2x · 45-45-90: x, x, x√2 · sin x = cos(90° − x).</li>' +
+    '<li>Sólido compuesto: dibuja y separa; superficie no cuenta caras internas.</li></ul></div></details>' +
+  '<details class="li-card"><summary>Álgebra: lo que más pesa (35 %)</summary><div class="in"><ul>' +
+    '<li>Sistemas: coeficientes proporcionales y constantes no → <b>0 soluciones</b>; todo proporcional → infinitas.</li>' +
+    '<li>Valor absoluto: dos casos, o grafica los dos lados en Desmos e intersecta.</li>' +
+    '<li>Modelo de dos condiciones: dos ecuaciones, dos incógnitas. El cambio va a la tasa, no al total.</li>' +
+    '<li>Problema en palabras: escribe qué es x antes de escribir la ecuación.</li>' +
+    '<li>Antes de cancelar un factor, anota qué valores están prohibidos.</li></ul></div></details>' +
+  '<details class="li-card"><summary>Desmos o álgebra</summary><div class="in"><ul>' +
+    '<li>Números concretos → Desmos (intersección, raíces, vértice, regresión con <code>y1 ~ mx1 + b</code>).</li>' +
+    '<li>Constantes sin valor (a, b, k) o te piden una expresión → álgebra primero.</li>' +
+    '<li>Suma y producto de raíces: <code>−b/a</code> y <code>c/a</code>, sin graficar.</li>' +
+    '<li>Si escribirla en Desmos te toma más de 20 s, no era para Desmos.</li></ul></div></details>' +
+  '<details class="li-card"><summary>El reloj</summary><div class="in"><table>' +
+    '<tr><th>RW (32 min)</th><th>queda</th><th>Math (35 min)</th><th>queda</th></tr>' +
+    '<tr><td>termino la 9</td><td>22:30</td><td>termino la 8</td><td>25:00</td></tr>' +
+    '<tr><td>la 13</td><td>18:30</td><td>la 15</td><td>14:00</td></tr>' +
+    '<tr><td>la 18</td><td>13:00</td><td>la 22</td><td>2:00</td></tr>' +
+    '<tr><td>la 27</td><td>4:00</td><td></td><td></td></tr></table>' +
+    '<ul style="margin-top:8px"><li>Tope en la primera vuelta: <b>90 s</b> en RW, <b>2 min</b> en Math. Marca, elige tu mejor letra y sigue.</li>' +
+    '<li>Math M2: si al terminar la 15 te quedan menos de 10 min, primero las que ves en 1 min.</li></ul></div></details>' +
+  '<details class="li-card full" id="li-15"><summary>Las 15 del domingo</summary><div class="in"><ol style="padding-left:18px">' +
+    '<li>El Module 1 decide el techo. Concentración total desde la primera pregunta.</li>' +
+    '<li>RW: 62 s por pregunta. La 9 con 22:30, la 13 con 18:30, la 18 con 13:00, la 27 con 4:00.</li>' +
+    '<li>Tope de 90 s en RW en la primera vuelta.</li>' +
+    '<li>Los 4 min finales de RW: primero las que adivinaste, después las de dos opciones.</li>' +
+    '<li>Words in Context: predice tu palabra con el conector antes de ver las opciones.</li>' +
+    '<li>Gráficas: lee la afirmación primero; media frase falsa = opción falsa.</li>' +
+    '<li>Síntesis: subraya la meta; la opción cierta que no cumple la meta está mal.</li>' +
+    '<li>Incisos: entre dos comas o entre dos rayas, nunca mezcladas.</li>' +
+    '<li>Concordancia: voltea la oración y busca el sujeto real.</li>' +
+    '<li>Math: 2 min por pregunta como máximo. La 8 con 25:00, la 15 con 14:00.</li>' +
+    '<li>Desmos cuando resuelve más rápido; con constantes, álgebra.</li>' +
+    '<li>Antes de cancelar un factor, anota qué valores están prohibidos.</li>' +
+    '<li>Geometría: radio ⟂ tangente; sector = (θ/360)·πr²; volumen × k³.</li>' +
+    '<li>Asignación aleatoria = causa; muestra aleatoria = generalizar.</li>' +
+    '<li>Nada en blanco. Si el Module 2 se siente difícil, sigue el plan.</li></ol></div></details>';
+}
+
+/* ---- la pantalla ---- */
+function lockinHTML(){
+  var st = liStats(), plan = liPlan(st), hechos = liState().hechos, hoyISO = liISO(liHoy());
+  LI_ACC = {};
+  var est = estimadoActual(), meta = targetScore();
+  var sinPracticar = st.ultima ? Math.round((liHoy() - st.ultima) / 86400000) : null;
+  function seg(sc){ var r = st.ritmo[sc]; return r.n >= 3 ? Math.round(r.ms / r.n / 1000) : null; }
+  var sRW = seg('rw'), sM = seg('math');
+
+  var cuenta, titular, sub;
+  if(plan.sinFecha || plan.pasada){
+    cuenta = '—'; titular = 'Pon la fecha de tu examen';
+    sub = plan.pasada ? 'La fecha guardada ya pasó. Pon la nueva y la página arma los días.' : 'Con la fecha, la página arma los días que quedan.';
+  } else {
+    cuenta = String(plan.faltan);
+    titular = plan.faltan === 0 ? 'Hoy es el examen.' : 'Lock in.';
+    sub = 'El examen es el <b>' + escHtml(liFecha(liParse(examDateStr()))) + '</b>. ' +
+      (plan.faltan === 0 ? 'Ya está hecho el trabajo: la tarjeta de abajo y a ganarlo.' :
+       'Cada día de abajo ya sabe qué hacer: le das a <b>Empezar</b> y se arma con tus fallas.');
+  }
+
+  var h = '<div class="li-band"><div class="li-wrap">' +
+    '<div class="li-top"><span class="li-kicker">SAT Studio · solo tú</span><button class="li-back" id="li-back">← Volver</button></div>' +
+    '<div class="li-hero"><div class="li-count">' + cuenta + '<small>' + (plan.faltan === 1 ? 'día' : 'días') + '</small></div>' +
+      '<div><h1 class="li-title">' + titular + '</h1><p class="li-sub">' + sub + '</p>' +
+      '<div class="li-date"><label for="li-ed">Fecha del examen</label><input type="date" id="li-ed" value="' + escAttr(examDateStr() || '') + '"></div></div></div>' +
+    '<div class="li-strip">' +
+      '<div class="li-k"><div class="v">' + (est == null ? '—' : est) + '</div><div class="l">estimado de tu práctica (aproximado)</div></div>' +
+      '<div class="li-k"><div class="v"><input type="number" id="li-meta" min="400" max="1600" step="10" inputmode="numeric" aria-label="Puntaje meta" value="' + escAttr(meta || '') + '" placeholder="meta"></div><div class="l">tu meta (escríbela)</div></div>' +
+      '<div class="li-k"><div class="v' + (sinPracticar != null && sinPracticar > 14 ? ' warn' : '') + '">' + (sinPracticar == null ? '—' : sinPracticar) + '</div><div class="l">días desde tu última práctica aquí</div></div>' +
+      '<div class="li-k"><div class="v">' + st.total + '</div><div class="l">preguntas contestadas · ' + (st.total ? Math.round(100 * st.ok / st.total) : 0) + ' % bien</div></div>' +
+    '</div></div></div>';
+
+  h += '<div class="li-body"><div class="li-wrap">';
+
+  if(st.total < 300){
+    h += '<div class="li-honest"><b>Ojo con los números.</b> Son ' + st.total + ' preguntas' +
+      (st.ultima ? ', la última el ' + escHtml(liFecha(st.ultima)) : '') +
+      (st.mocks.length ? '' : ', y ningún simulacro completo aquí') +
+      '. Alcanzan para ver dónde se te van los puntos, no para predecir tu puntaje. El simulacro de la semana es el que dice la verdad.</div>';
+  }
+
+  /* Dónde están tus puntos */
+  var top = st.rank.slice(0, 6), maxP = top.length ? top[0].pierdes : 1;
+  h += '<h2 class="li-h2">Dónde están tus puntos</h2>' +
+    '<p class="li-lead">Ordenado por <b>cuántas preguntas se te van el domingo</b> en cada destreza: lo que pesa en el examen por lo que hoy fallas. Por eso un tema que dominas a medias pero pesa mucho sale antes que uno flojo que casi no viene.</p>' +
+    '<div class="li-pts">' + top.map(function(r, i){
+      var id = 'pt-' + r.x.k; LI_ACC[id] = function(){ liLanzar(liSkillSet(r.x.k, 12), 'drill', null); };
+      var cls = r.pct == null ? '' : (r.pct < 60 ? 'bajo' : (r.pct < 80 ? 'medio' : ''));
+      return '<div class="li-pt"><div class="li-rk">' + (i + 1) + '</div><div><h4>' + escHtml(r.x.t) + '</h4>' +
+        '<div class="m">' + escHtml(r.x.dom) + ' · ' + (r.pct == null ? 'sin datos tuyos' : r.pct + ' % en ' + r.n) +
+        ' · ~' + r.enExamen.toFixed(1) + ' en el examen</div>' +
+        '<div class="li-bar"><i class="' + cls + '" style="width:' + Math.round(100 * r.pierdes / maxP) + '%"></i></div>' +
+        '<button class="li-go li-pgo" data-li="' + id + '">Practicar</button></div>' +
+        '<div class="li-lost"><b>' + r.pierdes.toFixed(1) + '</b><span>se te van</span></div></div>';
+    }).join('') + '</div>';
+  var fuertes = st.rank.filter(function(r){ return r.n >= 8 && r.pct >= 85; });
+  var ds = Object.keys(st.dom).map(function(k){ return { k: k, n: st.dom[k].n, p: Math.round(100 * st.dom[k].ok / st.dom[k].n) }; })
+    .filter(function(d){ return d.n >= 8; }).sort(function(a, b){ return a.p - b.p; });
+  h += '<p class="li-strong">' +
+    (ds.length ? 'Por dominio: ' + ds.map(function(d){ return escHtml(d.k) + ' <b style="color:' + (d.p < 65 ? 'var(--red)' : (d.p < 80 ? 'var(--amber)' : 'var(--green)')) + '">' + d.p + ' %</b>'; }).join(' · ') + '. ' : '') +
+    (fuertes.length ? 'Lo que ya dominas y no necesita más horas esta semana: <b>' + fuertes.map(function(r){ return escHtml(r.x.t); }).join(', ') + '</b>.' : '') +
+    (sRW != null || sM != null ? ' Ritmo medido: ' + (sRW != null ? 'verbal ' + sRW + ' s (el examen da 71)' : '') + (sRW != null && sM != null ? ' · ' : '') + (sM != null ? 'math ' + sM + ' s (el examen da 95)' : '') + '.' : ' Todavía no hay tiempos por pregunta suficientes para medir tu ritmo: el Pace Trainer de cada día lo mide.') +
+    '</p>';
+
+  /* Los días */
+  h += '<h2 class="li-h2">Los días que quedan</h2>';
+  if(plan.sinFecha || plan.pasada){
+    h += '<p class="li-lead">Pon la fecha del examen arriba y aquí aparece el plan día por día.</p>';
+  } else {
+    h += '<p class="li-lead">Marca cada bloque cuando lo termines. Los que tienen botón se arman solos con tus fallas y, al terminar, vuelves aquí y se marcan solos.</p><div class="li-days">';
+    plan.dias.forEach(function(x){
+      var iso = liISO(x.d), esHoy = iso === hoyISO;
+      var tag = x.i === 0 ? 'hoy' : (x.i === 1 ? 'mañana' : (x.tipo === 'examen' ? 'el día' : 'faltan ' + (plan.faltan - x.i)));
+      h += '<section class="li-day' + (esHoy ? ' hoy' : '') + '"><div class="li-dh"><h3>' + escHtml(liFecha(x.d).replace(/^./, function(c){ return c.toUpperCase(); })) + ' · ' + escHtml(x.titulo) + '</h3><span class="tag">' + tag + '</span></div>' +
+        '<p class="li-dnote">' + escHtml(x.nota) + '</p><ul class="li-blocks">' +
+        x.bloques.map(function(b){
+          var on = !!hechos[b.id];
+          if(b.run) LI_ACC['go-' + b.id] = function(){ b.run(b.id); };
+          return '<li class="li-b' + (on ? ' hecho' : '') + '"><label class="li-chk"><input type="checkbox" data-li-chk="' + escAttr(b.id) + '"' + (on ? ' checked' : '') + ' aria-label="Hecho: ' + escAttr(b.t) + '"></label>' +
+            '<div><div class="t">' + escHtml(b.t) + (b.min ? '<span class="li-min">' + (b.min >= 60 ? Math.floor(b.min / 60) + ' h ' + (b.min % 60 ? b.min % 60 + ' min' : '') : b.min + ' min') + '</span>' : '') + '</div><div class="d">' + escHtml(b.d) + '</div></div>' +
+            (b.run ? '<button class="li-go' + (on ? ' sec' : '') + '" data-li="go-' + escAttr(b.id) + '">' + (on ? 'Otra vez' : 'Empezar') + '</button>' : '') + '</li>';
+        }).join('') + '</ul></section>';
+    });
+    h += '</div>';
+    if(plan.recortado) h += '<p class="li-lead" style="margin-top:10px">Se muestran las próximas dos semanas.</p>';
+  }
+
+  h += '<h2 class="li-h2">Lo que tiene que estar en tu cabeza</h2><p class="li-lead">Las reglas detrás de lo que más fallas. Ábrelas el viernes y otra vez el domingo en el camino.</p>' +
+    '<div class="li-cards">' + liFichas() + '</div>';
+  h += '</div></div>';
+  return h;
+}
+
+function liVista(){
+  var v = document.getElementById('view-lockin');
+  if(!v){ v = document.createElement('div'); v.id = 'view-lockin'; v.className = 'hidden';
+    var a = document.getElementById('view-admin'); a.parentNode.insertBefore(v, a.nextSibling); }
+  return v;
+}
+function openLockin(){
+  if(!esAdmin()) return;
+  var v = liVista();
+  conBanco(function(){
+    v.innerHTML = lockinHTML();
+    mostrarSolo('view-lockin');
+    var bk = v.querySelector('#li-back'); if(bk) bk.addEventListener('click', function(){ goHome(); });
+    var ed = v.querySelector('#li-ed'); if(ed) ed.addEventListener('change', function(){
+      var val = this.value || ''; guardarPerfil({ exam_date: val }); openLockin(); });
+    var mt = v.querySelector('#li-meta'); if(mt) mt.addEventListener('change', function(){
+      var n = parseInt(this.value, 10);
+      if(n >= 400 && n <= 1600){ guardarPerfil({ target_score: String(Math.round(n / 10) * 10) }); }
+      else if(this.value !== '') toast('La meta va de 400 a 1600.', true); });
+    Array.prototype.forEach.call(v.querySelectorAll('[data-li]'), function(b){
+      b.addEventListener('click', function(){ var f = LI_ACC[b.getAttribute('data-li')]; if(f) f(); });
+    });
+    Array.prototype.forEach.call(v.querySelectorAll('[data-li-chk]'), function(c){
+      c.addEventListener('change', function(){
+        liMarcar(c.getAttribute('data-li-chk'), c.checked);
+        var li = c.closest('.li-b'); if(li) li.classList.toggle('hecho', c.checked);
+      });
+    });
+  });
+}
+
 /* ================= VISTA DE PROFESOR (BORRADOR) =================
    La pidió Tommy como borrador, no como algo oficial. La regla de diseño es
    una sola y está puesta a propósito en el servidor, no acá: la RPC
@@ -7308,11 +7751,13 @@ function setUserChip(){
     var name = (currentUser.user_metadata && currentUser.user_metadata.name) || currentUser.email || 'My account';
     var adminBtn = (currentUser.app_metadata && currentUser.app_metadata.role === 'admin') ? '<button class="uc-admin" id="btn-admin">Admin</button>' : '';
     var teacherBtn = esProfe() ? '<button class="uc-admin" id="btn-teacher">Class</button>' : '';
-    chip.innerHTML = '<span class="uc-name">☁️ ' + escHtml(name) + '</span>' + teacherBtn + adminBtn + '<button class="uc-out" id="btn-logout">Sign out</button>';
+    var lockBtn = esAdmin() ? '<button class="uc-admin uc-lock" id="btn-lockin">🔒 Lock In</button>' : '';
+    chip.innerHTML = '<span class="uc-name">☁️ ' + escHtml(name) + '</span>' + lockBtn + teacherBtn + adminBtn + '<button class="uc-out" id="btn-logout">Sign out</button>';
     chip.classList.remove('hidden');
     var b = $('#btn-logout'); if(b) b.addEventListener('click', doLogout);
     var ab = $('#btn-admin'); if(ab) ab.addEventListener('click', openAdmin);
     var tb = $('#btn-teacher'); if(tb) tb.addEventListener('click', openTeacher);
+    var lk = $('#btn-lockin'); if(lk) lk.addEventListener('click', openLockin);
   } else {
     chip.classList.add('hidden'); chip.innerHTML = '';
   }
@@ -7687,7 +8132,7 @@ function sectionScaled(m1, m2, hardPath){
    openAdmin no apagaba progreso, mockScreen no apagaba profesor. El síntoma era
    silencioso —dos vistas encendidas a la vez— y salía como scroll horizontal en
    móvil, porque la tabla de la vista de abajo seguía midiendo. */
-var VISTAS = ['view-auth','view-home','view-progress','view-admin','view-teacher','view-app','view-results','view-mock','view-class'];
+var VISTAS = ['view-auth','view-home','view-progress','view-admin','view-lockin','view-teacher','view-app','view-results','view-mock','view-class'];
 function mostrarSolo(id){
   VISTAS.forEach(function(v){
     var el = document.getElementById(v);
