@@ -1157,6 +1157,35 @@
   .li-card td,.li-card th{border-bottom:1px solid #eef0f5;padding:6px 6px;text-align:left;vertical-align:top}
   .li-card th{color:var(--gray-mid);font-weight:600}
   .li-card.full{grid-column:1/-1}
+  .li-score{font-family:var(--serif);font-size:3rem;font-weight:700;color:#f3efe4;margin-top:18px;line-height:1;font-variant-numeric:tabular-nums}
+  .li-arrow{color:#e2bf6f}
+  .li-band .li-sub b{color:#e2bf6f}
+  .li-now{background:#fff;border:2px solid var(--gold);border-radius:16px;padding:22px;margin-top:-26px;box-shadow:var(--sombra-alta);position:relative}
+  .li-now-k{font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+  .li-now h2{font-family:var(--serif);font-size:1.6rem;color:var(--navy);margin:6px 0 6px;line-height:1.15}
+  .li-now p{color:var(--gray-mid);font-size:.95rem;line-height:1.5;margin-bottom:16px}
+  .li-big{width:100%;background:var(--navy);color:#f3efe4;border:none;border-radius:12px;padding:16px;font-size:1.1rem;font-weight:700;min-height:52px}
+  .li-big:hover{background:var(--navy-soft)}
+  .li-dice{margin-top:16px;font-size:.92rem;color:var(--ink);line-height:1.5}
+  .li-h3{font-family:var(--serif);font-size:1.15rem;color:var(--navy);margin:28px 0 8px}
+  .li-list{list-style:none;background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:6px 10px;box-shadow:var(--sombra)}
+  .li-row{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;padding:6px 4px}
+  .li-row+.li-row{border-top:1px solid #eef0f5}
+  .li-row .t{font-weight:600;font-size:.96rem}
+  .li-row.hecho .t{text-decoration:line-through;color:var(--gray-mid)}
+  .li-row.actual .t{color:var(--navy)}
+  .li-row.actual{background:var(--gold-soft);border-radius:10px}
+  .li-more{background:#fff;border:1px solid #e3e6ef;border-radius:14px;margin-top:12px}
+  .li-more>summary{list-style:none;cursor:pointer;padding:14px 18px;font-family:var(--serif);font-weight:700;color:var(--navy);min-height:44px;display:flex;justify-content:space-between;align-items:center}
+  .li-more>summary::-webkit-details-marker{display:none}
+  .li-more>summary:after{content:'+';color:var(--gold);font-size:1.3rem}
+  .li-more[open]>summary:after{content:'–'}
+  .li-more>.in{padding:0 18px 16px}
+  .li-more .li-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .li-dia{font-size:.9rem;padding:10px 0;border-top:1px solid #eef0f5}
+  .li-dia ul{margin:6px 0 0 18px;color:var(--gray-mid)}
+  .li-dia .li-hora{display:inline;font-size:.7rem}
+  @media(max-width:720px){ .li-score{font-size:2.4rem} .li-more .li-cards{grid-template-columns:1fr} }
   @media(max-width:720px){
     .li-hero{grid-template-columns:1fr;gap:10px}
     .li-count{font-size:4.2rem}
@@ -7231,10 +7260,23 @@ function liHoy(){ var t = new Date(); return new Date(t.getFullYear(), t.getMont
 function liParse(iso){ var p = String(iso || '').split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
 
 /* Todo lo medible del historial, en una pasada. */
+/* Desde cuándo cuenta Lock In. Lo pidió Tommy el 1-dic: «no uses info vieja mía,
+   vamos a basarlo en mí» — su práctica de julio no dice cómo está hoy. Sale del
+   perfil (`lockin_desde`) o del primer día de su plan; sin ninguno, cuenta todo. */
+function liDesde(){
+  var md = liMd();
+  if(md.lockin_desde) return String(md.lockin_desde).slice(0, 10);
+  var p = md.lockin_plan;
+  if(p && typeof p === 'object'){ var ks = Object.keys(p).sort(); if(ks.length) return ks[0]; }
+  return '';
+}
 function liStats(){
-  var hist = getHistory(), sk = {}, dom = {}, ritmo = { rw: { n: 0, ms: 0 }, math: { n: 0, ms: 0 } };
+  var desde = liDesde();
+  var hist = getHistory().filter(function(e){ return !desde || String(e.date || '').slice(0, 10) >= desde; });
+  var sk = {}, dom = {}, ritmo = { rw: { n: 0, ms: 0 }, math: { n: 0, ms: 0 } }, ultimo = {};
   var total = 0, ok = 0, ultima = null, mocks = [];
   hist.forEach(function(e){
+    (e.perQuestion || []).forEach(function(p){ ultimo[p.qid] = !!p.ok; });
     var d = liParse(String(e.date || '').slice(0, 10));
     if(d && (!ultima || d > ultima)) ultima = d;
     if(e.mock && e.mock.total) mocks.push(e);
@@ -7258,7 +7300,8 @@ function liStats(){
              pct: a.n ? Math.round(100 * a.ok / a.n) : null, banco: (skillBank()[x.k] || []).length };
   }).filter(function(r){ return r.banco >= 4; })
     .sort(function(a, b){ return b.pierdes - a.pierdes; });
-  return { total: total, ok: ok, ultima: ultima, mocks: mocks, ritmo: ritmo, dom: dom, rank: rank };
+  var fallas = Object.keys(ultimo).filter(function(q){ return !ultimo[q] && QINDEX[q]; }).map(function(q){ return QINDEX[q]; });
+  return { total: total, ok: ok, ultima: ultima, mocks: mocks, ritmo: ritmo, dom: dom, rank: rank, fallas: fallas, desde: desde };
 }
 
 /* Los puntajes que importan: el oficial de la última vez (perfil), la meta por
@@ -7289,7 +7332,8 @@ function liSkillSet(k, n){
   return set;
 }
 function liRedoSet(n){
-  var pool = _shuffle(missedPool()).slice(0, n);
+  // Solo lo fallado desde que arrancó Lock In (y que no volvió a salir bien).
+  var pool = _shuffle(liStats().fallas).slice(0, n);
   var m = pool.some(function(q){ return q._section === 'math'; }), r = pool.some(function(q){ return q._section !== 'math'; });
   return { id: 'redo', title: 'Lock In — Redo my mistakes', section: m && r ? 'mixed' : (m ? 'math' : 'rw'),
     description: 'Missed questions', minutes: Math.max(5, Math.ceil(pool.length * 1.5)), questions: pool };
@@ -7379,13 +7423,19 @@ function liBloque(st, iso, i, bq, rw, ma){
   var b = { id: id, t: String(bq.t || ''), d: String(bq.d || ''), min: liNum(bq.min) || 0, h: String(bq.h || ''), run: null };
   function skillB(lista, n){
     var r = lista[(arg || 0) % Math.max(1, lista.length)]; if(!r) return;
+    if(!r.n){   // sin datos de esta semana todavía: no se adivina el tema
+      b.t = b.t || ('Tema ' + ((arg || 0) + 1) + ' de ' + (n === 12 ? 'verbal' : 'math'));
+      b.d = 'Se decide solo con lo que falles en tus simulacros.'; b.espera = true; return;
+    }
     b.t = b.t || r.x.t;
     b.d = (b.d ? b.d + ' · ' : '') + r.x.dom + ' · ' + (r.pct == null ? 'sin datos tuyos todavía' : r.pct + ' % en ' + r.n) + ' · se elige sola con tus datos de hoy';
     b.run = function(bid){ liLanzar(liSkillSet(r.x.k, n), 'drill', bid); };
   }
   if(base === 'weak-rw') skillB(rw, 12);
   else if(base === 'weak-math') skillB(ma, 10);
-  else if(base === 'redo'){ var n = arg || 10; b.t = b.t || 'Lo que ya fallaste'; b.run = function(bid){ liLanzar(liRedoSet(n), 'drill', bid); }; }
+  else if(base === 'redo'){ var n = arg || 10; b.t = b.t || 'Lo que ya fallaste';
+    if(!st.fallas.length){ b.d = 'Se llena con lo que falles esta semana.'; b.espera = true; }
+    else { b.d = (b.d ? b.d + ' · ' : '') + st.fallas.length + ' pendientes'; b.run = function(bid){ liLanzar(liRedoSet(n), 'drill', bid); }; } }
   else if(base === 'pace-rw' || base === 'pace-math'){ var sc = base === 'pace-rw' ? 'rw' : 'math';
     b.t = b.t || ('Ritmo de ' + (sc === 'rw' ? 'verbal' : 'math') + ' con reloj');
     b.run = function(bid){ liLanzar(fastBuildPace(sc, arg || 10), 'exam', bid); }; }
@@ -7469,103 +7519,76 @@ function liFichas(){
     '<li>Nada en blanco. Si el Module 2 se siente difícil, sigue el plan.</li></ol></div></details>';
 }
 
-/* ---- la pantalla ---- */
+/* ---- la pantalla ----
+   Rehecha el 1-dic tras «siento que me tiras demasiadas cosas a la cara: quiero
+   orden, menos opciones y algo para seguir». Una sola acción a la vista (AHORA),
+   la lista de hoy sin botones, y todo lo demás plegado. */
+function liHecho(b, hechos){ return !!hechos[b.id] || !!b.auto; }
 function lockinHTML(){
-  var st = liStats(), plan = liPlan(st), hechos = liState().hechos, hoyISO = liISO(liHoy());
+  var st = liStats(), plan = liPlan(st), hechos = liState().hechos, md = liMd();
   LI_ACC = {};
-  var est = estimadoActual(), meta = targetScore(), md = liMd();
   var oct = { t: liNum(md.last_score), rw: liNum(md.last_rw), m: liNum(md.last_math) };
-  var obj = { min: liNum(md.target_min), rw: liNum(md.target_rw), m: liNum(md.target_math) };
+  var meta = liNum(md.target_score) || targetScore(), obj = { rw: liNum(md.target_rw), m: liNum(md.target_math) };
   var mRW = liUltimoMock(st, 'rw'), mM = liUltimoMock(st, 'math');
-  var ahoraRW = mRW ? mRW.score : oct.rw, ahoraM = mM ? mM.score : oct.m;
-  function falta(a, b){ return (a == null || b == null) ? '—' : (b - a > 0 ? '+' + (b - a) : '✓'); }
-  var sinPracticar = st.ultima ? Math.round((liHoy() - st.ultima) / 86400000) : null;
-  function seg(sc){ var r = st.ritmo[sc]; return r.n >= 3 ? Math.round(r.ms / r.n / 1000) : null; }
-  var sRW = seg('rw'), sM = seg('math');
+  var back = '<button class="li-back" id="li-back">← Volver</button>';
 
-  var cuenta, titular, sub;
   if(plan.sinFecha || plan.pasada){
-    cuenta = '—'; titular = 'Pon la fecha de tu examen';
-    sub = plan.pasada ? 'La fecha guardada ya pasó. Pon la nueva y la página arma los días.' : 'Con la fecha, la página arma los días que quedan.';
-  } else {
-    cuenta = String(plan.faltan);
-    titular = plan.faltan === 0 ? 'Hoy es el examen.' : 'Lock in.';
-    sub = 'El examen es el <b>' + escHtml(liFecha(liParse(examDateStr()))) + '</b>. ' +
-      (plan.faltan === 0 ? 'Ya está hecho el trabajo: la tarjeta de abajo y a ganarlo.' :
-       'Cada día de abajo ya sabe qué hacer: le das a <b>Empezar</b> y se arma con tus fallas.');
+    return '<div class="li-band"><div class="li-wrap"><div class="li-top"><span class="li-kicker">Lock In</span>' + back + '</div>' +
+      '<h1 class="li-title" style="margin-top:18px">¿Cuándo es tu examen?</h1>' +
+      '<div class="li-date"><input type="date" id="li-ed" aria-label="Fecha del examen" value="' + escAttr(examDateStr() || '') + '"></div></div></div>';
   }
 
+  /* Cabecera: de dónde vienes, a dónde vas, y dónde estás hoy. */
+  var linea = (oct.t != null ? oct.t : '—') + ' <span class="li-arrow">→</span> ' + (meta || '—');
+  var hoyTxt = (mRW || mM)
+    ? 'Hoy: verbal <b>' + (mRW ? mRW.score : '—') + '</b> · math <b>' + (mM ? mM.score : '—') + '</b>'
+    : 'Verbal ' + (oct.rw != null ? oct.rw : '—') + ' → ' + (obj.rw || '—') + ' · Math ' + (oct.m != null ? oct.m : '—') + ' → ' + (obj.m || '—');
   var h = '<div class="li-band"><div class="li-wrap">' +
-    '<div class="li-top"><span class="li-kicker">SAT Studio · solo tú</span><button class="li-back" id="li-back">← Volver</button></div>' +
-    '<div class="li-hero"><div class="li-count">' + cuenta + '<small>' + (plan.faltan === 1 ? 'día' : 'días') + '</small></div>' +
-      '<div><h1 class="li-title">' + titular + '</h1><p class="li-sub">' + sub + '</p>' +
-      '<div class="li-date"><label for="li-ed">Fecha del examen</label><input type="date" id="li-ed" value="' + escAttr(examDateStr() || '') + '"></div></div></div>' +
-    '<div class="li-strip">' +
-      (oct.t != null
-        ? '<div class="li-k"><div class="v">' + oct.t + '</div><div class="l">tu SAT anterior' + (md.last_date ? ' (' + escHtml(liFecha(liParse(md.last_date))) + ')' : '') + ' · verbal ' + (oct.rw == null ? '—' : oct.rw) + ' · math ' + (oct.m == null ? '—' : oct.m) + '</div></div>'
-        : '<div class="li-k"><div class="v">' + (est == null ? '—' : est) + '</div><div class="l">estimado de tu práctica (aproximado)</div></div>') +
-      '<div class="li-k"><div class="v"><input type="number" id="li-meta" min="400" max="1600" step="10" inputmode="numeric" aria-label="Puntaje meta" value="' + escAttr(meta || '') + '" placeholder="meta"></div><div class="l">tu meta' + (obj.min ? ' · mínimo ' + obj.min : ' (escríbela)') + (obj.rw && obj.m ? ' · verbal ' + obj.rw + ' + math ' + obj.m : '') + '</div></div>' +
-      '<div class="li-k"><div class="v">' + (mRW ? mRW.score : '—') + ' <span class="li-sep">·</span> ' + (mM ? mM.score : '—') + '</div><div class="l">verbal · math en tu último simulacro aquí' + (mRW || mM ? '' : ' (todavía ninguno)') + '</div></div>' +
-      '<div class="li-k"><div class="v">' + falta(ahoraRW, obj.rw) + ' <span class="li-sep">·</span> ' + falta(ahoraM, obj.m) + '</div><div class="l">lo que falta en verbal · math' + (mRW || mM ? ' (desde tu simulacro)' : ' (desde tu SAT anterior)') + '</div></div>' +
-    '</div></div></div>';
+    '<div class="li-top"><span class="li-kicker">Lock In · ' + (plan.faltan === 0 ? 'hoy es el examen' : 'faltan ' + plan.faltan + (plan.faltan === 1 ? ' día' : ' días')) + '</span>' + back + '</div>' +
+    '<div class="li-score">' + linea + '</div><div class="li-sub">' + hoyTxt + '</div>' +
+    '</div></div><div class="li-body"><div class="li-wrap">';
 
-  h += '<div class="li-body"><div class="li-wrap">';
-
-  if(st.total < 300 && oct.t == null){
-    h += '<div class="li-honest"><b>Ojo con los números.</b> Son ' + st.total + ' preguntas' +
-      (st.ultima ? ', la última el ' + escHtml(liFecha(st.ultima)) : '') +
-      (st.mocks.length ? '' : ', y ningún simulacro completo aquí') +
-      '. Alcanzan para ver dónde se te van los puntos, no para predecir tu puntaje. El simulacro de la semana es el que dice la verdad.</div>';
+  /* AHORA: el primer paso sin hacer de hoy. Si hoy ya está, el primero de mañana. */
+  var hoy = plan.dias[0], ahora = null, cuando = 'Ahora';
+  (hoy.bloques || []).some(function(b){ if(!liHecho(b, hechos) && !b.espera){ ahora = b; return true; } });
+  if(!ahora && plan.dias[1]){
+    cuando = 'Hoy ya está. Mañana empiezas con';
+    (plan.dias[1].bloques || []).some(function(b){ if(!b.espera){ ahora = b; return true; } });
+  }
+  if(ahora){
+    var accion;
+    if(cuando !== 'Ahora') accion = '';
+    else if(ahora.run){ LI_ACC.ahora = function(){ ahora.run(ahora.id); }; accion = '<button class="li-big" data-li="ahora">Empezar</button>'; }
+    else { LI_ACC.ahora = function(){ liMarcar(ahora.id, true); openLockin(true); }; accion = '<button class="li-big" data-li="ahora">Listo ✓</button>'; }
+    h += '<section class="li-now"><div class="li-now-k">' + escHtml(cuando) + (ahora.h && cuando === 'Ahora' ? ' · ' + escHtml(ahora.h) : '') + '</div>' +
+      '<h2>' + escHtml(ahora.t) + '</h2>' + (ahora.d ? '<p>' + escHtml(ahora.d) + '</p>' : '') + accion + '</section>';
   }
 
-  /* Dónde están tus puntos */
-  var top = st.rank.slice(0, 6), maxP = top.length ? top[0].pierdes : 1;
-  h += '<h2 class="li-h2">Dónde están tus puntos</h2>' +
-    '<p class="li-lead">Ordenado por <b>cuántas preguntas se te van el domingo</b> en cada destreza: lo que pesa en el examen por lo que hoy fallas. Por eso un tema que dominas a medias pero pesa mucho sale antes que uno flojo que casi no viene.</p>' +
-    '<div class="li-pts">' + top.map(function(r, i){
-      var id = 'pt-' + r.x.k; LI_ACC[id] = function(){ liLanzar(liSkillSet(r.x.k, 12), 'drill', null); };
-      var cls = r.pct == null ? '' : (r.pct < 60 ? 'bajo' : (r.pct < 80 ? 'medio' : ''));
-      return '<div class="li-pt"><div class="li-rk">' + (i + 1) + '</div><div><h4>' + escHtml(r.x.t) + '</h4>' +
-        '<div class="m">' + escHtml(r.x.dom) + ' · ' + (r.pct == null ? 'sin datos tuyos' : r.pct + ' % en ' + r.n) +
-        ' · ~' + r.enExamen.toFixed(1) + ' en el examen</div>' +
-        '<div class="li-bar"><i class="' + cls + '" style="width:' + Math.round(100 * r.pierdes / maxP) + '%"></i></div>' +
-        '<button class="li-go li-pgo" data-li="' + id + '">Practicar</button></div>' +
-        '<div class="li-lost"><b>' + r.pierdes.toFixed(1) + '</b><span>se te van</span></div></div>';
-    }).join('') + '</div>';
-  var fuertes = st.rank.filter(function(r){ return r.n >= 8 && r.pct >= 85; });
-  var ds = Object.keys(st.dom).map(function(k){ return { k: k, n: st.dom[k].n, p: Math.round(100 * st.dom[k].ok / st.dom[k].n) }; })
-    .filter(function(d){ return d.n >= 8; }).sort(function(a, b){ return a.p - b.p; });
-  h += '<p class="li-strong">' +
-    (ds.length ? 'Por dominio: ' + ds.map(function(d){ return escHtml(d.k) + ' <b style="color:' + (d.p < 65 ? 'var(--red)' : (d.p < 80 ? 'var(--amber)' : 'var(--green)')) + '">' + d.p + ' %</b>'; }).join(' · ') + '. ' : '') +
-    (fuertes.length ? 'Lo que ya dominas y no necesita más horas esta semana: <b>' + fuertes.map(function(r){ return escHtml(r.x.t); }).join(', ') + '</b>.' : '') +
-    (sRW != null || sM != null ? ' Ritmo medido: ' + (sRW != null ? 'verbal ' + sRW + ' s (el examen da 71)' : '') + (sRW != null && sM != null ? ' · ' : '') + (sM != null ? 'math ' + sM + ' s (el examen da 95)' : '') + '.' : ' Todavía no hay tiempos por pregunta suficientes para medir tu ritmo: el Pace Trainer de cada día lo mide.') +
-    '</p>';
-
-  /* Los días */
-  h += '<h2 class="li-h2">Los días que quedan</h2>';
-  if(plan.sinFecha || plan.pasada){
-    h += '<p class="li-lead">Pon la fecha del examen arriba y aquí aparece el plan día por día.</p>';
-  } else {
-    h += '<p class="li-lead">Marca cada bloque cuando lo termines. Los que tienen botón se arman solos con tus fallas y, al terminar, vuelves aquí y se marcan solos.</p><div class="li-days">';
-    plan.dias.forEach(function(x){
-      var iso = liISO(x.d), esHoy = iso === hoyISO;
-      var tag = x.i === 0 ? 'hoy' : (x.i === 1 ? 'mañana' : (x.tipo === 'examen' ? 'el día' : 'faltan ' + (plan.faltan - x.i)));
-      h += '<section class="li-day' + (esHoy ? ' hoy' : '') + '"><div class="li-dh"><h3>' + escHtml(liFecha(x.d).replace(/^./, function(c){ return c.toUpperCase(); })) + ' · ' + escHtml(x.titulo) + '</h3><span class="tag">' + tag + '</span></div>' +
-        '<p class="li-dnote">' + escHtml(x.nota) + '</p><ul class="li-blocks">' +
-        x.bloques.map(function(b){
-          var on = !!hechos[b.id] || !!b.auto;
-          if(b.run) LI_ACC['go-' + b.id] = function(){ b.run(b.id); };
-          return '<li class="li-b' + (on ? ' hecho' : '') + '"><label class="li-chk"><input type="checkbox" data-li-chk="' + escAttr(b.id) + '"' + (on ? ' checked' : '') + ' aria-label="Hecho: ' + escAttr(b.t) + '"></label>' +
-            '<div>' + (b.h ? '<div class="li-hora">' + escHtml(b.h) + '</div>' : '') + '<div class="t">' + escHtml(b.t) + (b.min ? '<span class="li-min">' + (b.min >= 60 ? Math.floor(b.min / 60) + ' h ' + (b.min % 60 ? b.min % 60 + ' min' : '') : b.min + ' min') + '</span>' : '') + '</div><div class="d">' + escHtml(b.d) + '</div></div>' +
-            (b.run ? '<button class="li-go' + (on ? ' sec' : '') + '" data-li="go-' + escAttr(b.id) + '">' + (on ? 'Otra vez' : 'Empezar') + '</button>' : '') + '</li>';
-        }).join('') + '</ul></section>';
-    });
-    h += '</div>';
-    if(plan.recortado) h += '<p class="li-lead" style="margin-top:10px">Se muestran las próximas dos semanas.</p>';
+  /* Lo que dicen tus datos de esta semana (solo si ya hay). */
+  var flojos = st.rank.filter(function(r){ return r.n >= 3 && r.pct < 80; }).slice(0, 3);
+  if(flojos.length){
+    h += '<p class="li-dice">Lo que más puntos te quita esta semana: <b>' + flojos.map(function(r){ return escHtml(r.x.t) + ' (' + r.pct + ' %)'; }).join(', ') + '</b>.</p>';
   }
 
-  h += '<h2 class="li-h2">Lo que tiene que estar en tu cabeza</h2><p class="li-lead">Las reglas detrás de lo que más fallas. Ábrelas el viernes y otra vez el domingo en el camino.</p>' +
-    '<div class="li-cards">' + liFichas() + '</div>';
+  /* HOY: la lista, sin botones. Se marca sola o con el check. */
+  h += '<h3 class="li-h3">' + (hoy.tipo === 'examen' ? 'Hoy' : 'Hoy · ' + escHtml(hoy.titulo || '')) + '</h3><ol class="li-list">' +
+    (hoy.bloques || []).map(function(b){
+      var on = liHecho(b, hechos);
+      return '<li class="li-row' + (on ? ' hecho' : '') + (ahora && b.id === ahora.id && cuando === 'Ahora' ? ' actual' : '') + '">' +
+        '<label class="li-chk"><input type="checkbox" data-li-chk="' + escAttr(b.id) + '"' + (on ? ' checked' : '') + (b.auto ? ' disabled' : '') + ' aria-label="Hecho: ' + escAttr(b.t) + '"></label>' +
+        '<div><div class="li-hora">' + escHtml(b.h || '') + '</div><div class="t">' + escHtml(b.t) + '</div></div></li>';
+    }).join('') + '</ol>';
+
+  /* El resto: plegado. */
+  var resto = plan.dias.slice(1);
+  if(resto.length){
+    h += '<details class="li-more"><summary>El resto de la semana</summary><div class="in">' +
+      resto.map(function(x){
+        return '<div class="li-dia"><b>' + escHtml(liFecha(x.d).replace(/^./, function(c){ return c.toUpperCase(); })) + '</b> · ' + escHtml(x.titulo || '') +
+          '<ul>' + (x.bloques || []).map(function(b){ return '<li>' + (b.h ? '<span class="li-hora">' + escHtml(b.h) + '</span> ' : '') + escHtml(b.t) + '</li>'; }).join('') + '</ul></div>';
+      }).join('') + '</div></details>';
+  }
+  h += '<details class="li-more"><summary>Fichas de reglas</summary><div class="in li-cards">' + liFichas() + '</div></details>';
   h += '</div></div>';
   return h;
 }
