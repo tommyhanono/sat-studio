@@ -1186,6 +1186,12 @@
   .li-dia ul{margin:6px 0 0 18px;color:var(--gray-mid)}
   .li-dia .li-hora{display:inline;font-size:.7rem}
   @media(max-width:720px){ .li-score{font-size:2.4rem} .li-more .li-cards{grid-template-columns:1fr} }
+  .li-falta{list-style:none;background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:4px 16px;box-shadow:var(--sombra)}
+  .li-falta li{display:grid;grid-template-columns:1fr auto 64px;gap:10px;align-items:baseline;padding:11px 0;font-size:.95rem}
+  .li-falta li+li{border-top:1px solid #eef0f5}
+  .li-falta b{font-variant-numeric:tabular-nums;color:var(--navy)}
+  .li-falta em{font-style:normal;font-weight:700;text-align:right;color:var(--navy);font-variant-numeric:tabular-nums}
+  .li-falta em.mal{color:var(--red)} .li-falta em.medio{color:var(--amber)}
   @media(max-width:720px){
     .li-hero{grid-template-columns:1fr;gap:10px}
     .li-count{font-size:4.2rem}
@@ -7520,73 +7526,88 @@ function liFichas(){
 }
 
 /* ---- la pantalla ----
-   Rehecha el 1-dic tras «siento que me tiras demasiadas cosas a la cara: quiero
-   orden, menos opciones y algo para seguir». Una sola acción a la vista (AHORA),
-   la lista de hoy sin botones, y todo lo demás plegado. */
-function liHecho(b, hechos){ return !!hechos[b.id] || !!b.auto; }
-function lockinHTML(){
-  var st = liStats(), plan = liPlan(st), hechos = liState().hechos, md = liMd();
-  LI_ACC = {};
-  var oct = { t: liNum(md.last_score), rw: liNum(md.last_rw), m: liNum(md.last_math) };
-  var meta = liNum(md.target_score) || targetScore(), obj = { rw: liNum(md.target_rw), m: liNum(md.target_math) };
-  var mRW = liUltimoMock(st, 'rw'), mM = liUltimoMock(st, 'math');
-  var back = '<button class="li-back" id="li-back">← Volver</button>';
+   Tercera forma, 2-dic. Tommy: «el to-do list no hace falta; que me salgan las
+   cosas para hacer: después del mock me pone lo que me falta y va mostrando más».
+   Así que no hay lista ni días: hay UN paso, que se decide en el momento con
+   reglas fijas, y debajo lo que te falta según tus datos de esta semana.
 
-  if(plan.sinFecha || plan.pasada){
+   El orden de las reglas es el orden de prioridad:
+   1. el día del examen, solo la tarjeta;
+   2. sin mock de verbal esta semana → mock de verbal; sin el de math → el de math
+      (medir antes de diagnosticar: sin eso, todo lo demás es adivinar);
+   3. dos días antes del examen, si hoy no hubo simulacro completo → el completo;
+   4. si hay errores sin repasar y hoy no se repasaron → repasarlos;
+   5. la destreza que más puntos quita y que hoy no se ha practicado;
+   6. el día antes del examen no se abre nada nuevo: repaso y descanso;
+   7. si no queda nada: ritmo con reloj, y después «listo por hoy». */
+function liPaso(st, faltan, hechos){
+  var hoy = liISO(liHoy()), k = function(x){ return hoy + '|' + x; };
+  var mockDe = function(sec){ return st.mocks.some(function(e){ return e.mock.kind === sec || e.mock.kind === 'full'; }); };
+  if(faltan === 0) return { t: 'Hoy es el examen', d: 'El Module 1 decide el techo: con todo desde la primera pregunta. Nada en blanco. Si el Module 2 se siente difícil, sigue el plan.', cta: null };
+  function mock(kind){
+    var real = kind !== 'rw', num = liProxMock(st, kind, real);
+    var seed = kind === 'rw' ? 100 + num : (kind === 'math' ? 600 + num : 500 + num);
+    return { run: function(){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = null; startMock(kind, num, seed, real ? 'real' : undefined); }, cta: 'Empezar el mock' };
+  }
+  if(!mockDe('rw')) return Object.assign(mock('rw'), { t: 'Mock de verbal', d: 'Completo y de corrido: 2 módulos de 32 min, sin teléfono. Esto mide dónde estás hoy; todo lo que viene después sale de aquí.' });
+  if(!mockDe('math')) return Object.assign(mock('math'), { t: 'Mock de math', d: 'Completo y de corrido: 2 módulos de 35 min, con la forma difícil real. Desmos abierto.' });
+  var fullHoy = st.mocks.some(function(e){ return e.mock.kind === 'full' && String(e.date || '').slice(0, 10) === hoy; });
+  if(faltan === 2 && !fullHoy) return Object.assign(mock('full'), { t: 'Ensayo general: simulacro completo', d: 'Como el domingo: verbal y math de corrido, con el descanso de 10 min. Después vuelves aquí y repasas lo que falles.' });
+  if(st.fallas.length && !hechos[k('redo')]){
+    var n = Math.min(15, st.fallas.length);
+    return { t: 'Repasa tus errores', d: n + ' de las ' + st.fallas.length + ' que fallaste esta semana, con explicación. En cada una, di qué regla era y si fue de contenido, de lectura o de tiempo.',
+      cta: 'Empezar', run: function(){ liLanzar(liRedoSet(n), 'drill', k('redo')); } };
+  }
+  if(faltan === 1) return { t: 'Listo. Hoy toca descansar', d: 'Ya repasaste tus errores. Mochila (ticket, identificación, laptop cargada, cargador, lápices, agua), alarma, y a dormir a tu hora.', cta: null };
+  var flojo = st.rank.filter(function(r){ return r.n >= 2 && r.pct < 85 && !hechos[k('sk:' + r.x.k)]; })[0];
+  if(flojo){
+    return { t: flojo.x.t, d: 'Es lo que más puntos te quita ahora: ' + flojo.ok + ' de ' + flojo.n + ' bien esta semana, y en el examen vienen unas ' + Math.round(flojo.enExamen) + '. ' + (flojo.x.sec === 'math' ? '10' : '12') + ' preguntas difíciles con explicación.',
+      cta: 'Empezar', run: function(){ liLanzar(liSkillSet(flojo.x.k, flojo.x.sec === 'math' ? 10 : 12), 'drill', k('sk:' + flojo.x.k)); } };
+  }
+  if(!hechos[k('pace')]) return { t: 'Ritmo de verbal con reloj', d: '15 min a 71 s por pregunta, como el examen.', cta: 'Empezar',
+    run: function(){ liLanzar(fastBuildPace('rw', 15), 'exam', k('pace')); } };
+  return { t: 'Listo por hoy', d: 'Hiciste todo lo que tus datos pedían hoy. Mañana sale lo siguiente.', cta: null };
+}
+
+function lockinHTML(){
+  var st = liStats(), hechos = liState().hechos, md = liMd();
+  LI_ACC = {};
+  var back = '<button class="li-back" id="li-back">← Volver</button>';
+  var ed = liParse(examDateStr()), faltan = ed ? Math.round((ed - liHoy()) / 86400000) : null;
+  if(faltan == null || faltan < 0){
     return '<div class="li-band"><div class="li-wrap"><div class="li-top"><span class="li-kicker">Lock In</span>' + back + '</div>' +
       '<h1 class="li-title" style="margin-top:18px">¿Cuándo es tu examen?</h1>' +
       '<div class="li-date"><input type="date" id="li-ed" aria-label="Fecha del examen" value="' + escAttr(examDateStr() || '') + '"></div></div></div>';
   }
+  var oct = { t: liNum(md.last_score), rw: liNum(md.last_rw), m: liNum(md.last_math) };
+  var meta = liNum(md.target_score) || targetScore(), obj = { rw: liNum(md.target_rw), m: liNum(md.target_math) };
+  var mRW = liUltimoMock(st, 'rw'), mM = liUltimoMock(st, 'math');
 
-  /* Cabecera: de dónde vienes, a dónde vas, y dónde estás hoy. */
-  var linea = (oct.t != null ? oct.t : '—') + ' <span class="li-arrow">→</span> ' + (meta || '—');
-  var hoyTxt = (mRW || mM)
-    ? 'Hoy: verbal <b>' + (mRW ? mRW.score : '—') + '</b> · math <b>' + (mM ? mM.score : '—') + '</b>'
-    : 'Verbal ' + (oct.rw != null ? oct.rw : '—') + ' → ' + (obj.rw || '—') + ' · Math ' + (oct.m != null ? oct.m : '—') + ' → ' + (obj.m || '—');
   var h = '<div class="li-band"><div class="li-wrap">' +
-    '<div class="li-top"><span class="li-kicker">Lock In · ' + (plan.faltan === 0 ? 'hoy es el examen' : 'faltan ' + plan.faltan + (plan.faltan === 1 ? ' día' : ' días')) + '</span>' + back + '</div>' +
-    '<div class="li-score">' + linea + '</div><div class="li-sub">' + hoyTxt + '</div>' +
+    '<div class="li-top"><span class="li-kicker">Lock In · ' + (faltan === 0 ? 'hoy es el examen' : 'faltan ' + faltan + (faltan === 1 ? ' día' : ' días')) + '</span>' + back + '</div>' +
+    '<div class="li-score">' + (oct.t != null ? oct.t : '—') + ' <span class="li-arrow">→</span> ' + (meta || '—') + '</div>' +
+    '<div class="li-sub">' + ((mRW || mM)
+      ? 'Hoy: verbal <b>' + (mRW ? mRW.score : '—') + '</b> · math <b>' + (mM ? mM.score : '—') + '</b>'
+      : 'Verbal ' + (oct.rw != null ? oct.rw : '—') + ' → ' + (obj.rw || '—') + ' · Math ' + (oct.m != null ? oct.m : '—') + ' → ' + (obj.m || '—')) + '</div>' +
     '</div></div><div class="li-body"><div class="li-wrap">';
 
-  /* AHORA: el primer paso sin hacer de hoy. Si hoy ya está, el primero de mañana. */
-  var hoy = plan.dias[0], ahora = null, cuando = 'Ahora';
-  (hoy.bloques || []).some(function(b){ if(!liHecho(b, hechos) && !b.espera){ ahora = b; return true; } });
-  if(!ahora && plan.dias[1]){
-    cuando = 'Hoy ya está. Mañana empiezas con';
-    (plan.dias[1].bloques || []).some(function(b){ if(!b.espera){ ahora = b; return true; } });
-  }
-  if(ahora){
-    var accion;
-    if(cuando !== 'Ahora') accion = '';
-    else if(ahora.run){ LI_ACC.ahora = function(){ ahora.run(ahora.id); }; accion = '<button class="li-big" data-li="ahora">Empezar</button>'; }
-    else { LI_ACC.ahora = function(){ liMarcar(ahora.id, true); openLockin(true); }; accion = '<button class="li-big" data-li="ahora">Listo ✓</button>'; }
-    h += '<section class="li-now"><div class="li-now-k">' + escHtml(cuando) + (ahora.h && cuando === 'Ahora' ? ' · ' + escHtml(ahora.h) : '') + '</div>' +
-      '<h2>' + escHtml(ahora.t) + '</h2>' + (ahora.d ? '<p>' + escHtml(ahora.d) + '</p>' : '') + accion + '</section>';
-  }
+  /* AHORA: un solo paso. */
+  var p = liPaso(st, faltan, hechos);
+  if(p.run) LI_ACC.ahora = p.run;
+  h += '<section class="li-now"><div class="li-now-k">Ahora</div><h2>' + escHtml(p.t) + '</h2><p>' + escHtml(p.d) + '</p>' +
+    (p.run ? '<button class="li-big" data-li="ahora">' + escHtml(p.cta || 'Empezar') + '</button>' : '') + '</section>';
 
-  /* Lo que dicen tus datos de esta semana (solo si ya hay). */
-  var flojos = st.rank.filter(function(r){ return r.n >= 3 && r.pct < 80; }).slice(0, 3);
-  if(flojos.length){
-    h += '<p class="li-dice">Lo que más puntos te quita esta semana: <b>' + flojos.map(function(r){ return escHtml(r.x.t) + ' (' + r.pct + ' %)'; }).join(', ') + '</b>.</p>';
-  }
-
-  /* HOY: la lista, sin botones. Se marca sola o con el check. */
-  h += '<h3 class="li-h3">' + (hoy.tipo === 'examen' ? 'Hoy' : 'Hoy · ' + escHtml(hoy.titulo || '')) + '</h3><ol class="li-list">' +
-    (hoy.bloques || []).map(function(b){
-      var on = liHecho(b, hechos);
-      return '<li class="li-row' + (on ? ' hecho' : '') + (ahora && b.id === ahora.id && cuando === 'Ahora' ? ' actual' : '') + '">' +
-        '<label class="li-chk"><input type="checkbox" data-li-chk="' + escAttr(b.id) + '"' + (on ? ' checked' : '') + (b.auto ? ' disabled' : '') + ' aria-label="Hecho: ' + escAttr(b.t) + '"></label>' +
-        '<div><div class="li-hora">' + escHtml(b.h || '') + '</div><div class="t">' + escHtml(b.t) + '</div></div></li>';
-    }).join('') + '</ol>';
-
-  /* El resto: plegado. */
-  var resto = plan.dias.slice(1);
-  if(resto.length){
-    h += '<details class="li-more"><summary>El resto de la semana</summary><div class="in">' +
-      resto.map(function(x){
-        return '<div class="li-dia"><b>' + escHtml(liFecha(x.d).replace(/^./, function(c){ return c.toUpperCase(); })) + '</b> · ' + escHtml(x.titulo || '') +
-          '<ul>' + (x.bloques || []).map(function(b){ return '<li>' + (b.h ? '<span class="li-hora">' + escHtml(b.h) + '</span> ' : '') + escHtml(b.t) + '</li>'; }).join('') + '</ul></div>';
-      }).join('') + '</div></details>';
+  /* LO QUE TE FALTA: aparece cuando hay mock, y crece con lo que hagas. */
+  if(mRW || mM){
+    var filas = [];
+    if(mRW && obj.rw) filas.push('<li><span>Verbal</span><b>' + mRW.score + ' → ' + obj.rw + '</b><em>' + (obj.rw - mRW.score > 0 ? '+' + (obj.rw - mRW.score) : '✓') + '</em></li>');
+    if(mM && obj.m) filas.push('<li><span>Math</span><b>' + mM.score + ' → ' + obj.m + '</b><em>' + (obj.m - mM.score > 0 ? '+' + (obj.m - mM.score) : '✓') + '</em></li>');
+    var flojos = st.rank.filter(function(r){ return r.n >= 2 && r.pct < 85; }).slice(0, 5);
+    h += '<h3 class="li-h3">Lo que te falta</h3><ul class="li-falta">' + filas.join('') +
+      flojos.map(function(r){
+        return '<li><span>' + escHtml(r.x.t) + '</span><b>' + r.ok + '/' + r.n + '</b><em class="' + (r.pct < 60 ? 'mal' : 'medio') + '">' + r.pct + ' %</em></li>';
+      }).join('') + '</ul>' +
+      (st.fallas.length ? '<p class="li-dice">' + st.fallas.length + ' errores sin arreglar esta semana.</p>' : '');
   }
   h += '<details class="li-more"><summary>Fichas de reglas</summary><div class="in li-cards">' + liFichas() + '</div></details>';
   h += '</div></div>';
