@@ -7281,6 +7281,18 @@ function liStats(){
   var hist = getHistory().filter(function(e){ return !desde || String(e.date || '').slice(0, 10) >= desde; });
   var sk = {}, dom = {}, ritmo = { rw: { n: 0, ms: 0 }, math: { n: 0, ms: 0 } }, ultimo = {};
   var total = 0, ok = 0, ultima = null, mocks = [];
+  /* Un mock con muchas en blanco es un mock que se dejó a medias a propósito
+     (2-dic: Tommy mandó vacío el Module 2 de verbal «para que sepas, no lo
+     cuentes»). Las vacías no son errores y su puntaje escalado no dice nada: se
+     cuentan solo las contestadas y el mock queda marcado como parcial. */
+  hist = hist.map(function(e){
+    if(!e.mock) return e;
+    var pq = e.perQuestion || [], vac = pq.filter(function(p){ return p.user == null || p.user === ''; }).length;
+    if(vac < 10) return e;
+    var c = Object.assign({}, e); c.perQuestion = pq.filter(function(p){ return !(p.user == null || p.user === ''); });
+    c._parcial = { ok: c.perQuestion.filter(function(p){ return p.ok; }).length, n: c.perQuestion.length };
+    return c;
+  });
   hist.forEach(function(e){
     (e.perQuestion || []).forEach(function(p){ ultimo[p.qid] = !!p.ok; });
     var d = liParse(String(e.date || '').slice(0, 10));
@@ -7319,7 +7331,9 @@ function liUltimoMock(st, sec){
   var m = null;
   st.mocks.forEach(function(e){
     var sc = sec === 'rw' ? e.mock.rwScore : e.mock.mathScore;
-    if(typeof sc === 'number' && (e.mock.kind === sec || e.mock.kind === 'full')) m = { score: sc, date: e.date, real: e.mock.kind === 'full' };
+    if(e.mock.kind !== sec && e.mock.kind !== 'full') return;
+    if(e._parcial) m = { score: null, parcial: e._parcial, date: e.date };
+    else if(typeof sc === 'number') m = { score: sc, date: e.date, real: e.mock.kind === 'full' };
   });
   return m;
 }
@@ -7569,6 +7583,7 @@ function liPaso(st, faltan, hechos){
   return { t: 'Listo por hoy', d: 'Hiciste todo lo que tus datos pedían hoy. Mañana sale lo siguiente.', cta: null };
 }
 
+function liMockTxt(m){ return !m ? '—' : (m.score == null ? 'módulo 1: ' + m.parcial.ok + '/' + m.parcial.n : m.score); }
 function lockinHTML(){
   var st = liStats(), hechos = liState().hechos, md = liMd();
   LI_ACC = {};
@@ -7587,7 +7602,7 @@ function lockinHTML(){
     '<div class="li-top"><span class="li-kicker">Lock In · ' + (faltan === 0 ? 'hoy es el examen' : 'faltan ' + faltan + (faltan === 1 ? ' día' : ' días')) + '</span>' + back + '</div>' +
     '<div class="li-score">' + (oct.t != null ? oct.t : '—') + ' <span class="li-arrow">→</span> ' + (meta || '—') + '</div>' +
     '<div class="li-sub">' + ((mRW || mM)
-      ? 'Hoy: verbal <b>' + (mRW ? mRW.score : '—') + '</b> · math <b>' + (mM ? mM.score : '—') + '</b>'
+      ? 'Hoy: verbal <b>' + liMockTxt(mRW) + '</b> · math <b>' + liMockTxt(mM) + '</b>'
       : 'Verbal ' + (oct.rw != null ? oct.rw : '—') + ' → ' + (obj.rw || '—') + ' · Math ' + (oct.m != null ? oct.m : '—') + ' → ' + (obj.m || '—')) + '</div>' +
     '</div></div><div class="li-body"><div class="li-wrap">';
 
@@ -7600,8 +7615,11 @@ function lockinHTML(){
   /* LO QUE TE FALTA: aparece cuando hay mock, y crece con lo que hagas. */
   if(mRW || mM){
     var filas = [];
-    if(mRW && obj.rw) filas.push('<li><span>Verbal</span><b>' + mRW.score + ' → ' + obj.rw + '</b><em>' + (obj.rw - mRW.score > 0 ? '+' + (obj.rw - mRW.score) : '✓') + '</em></li>');
-    if(mM && obj.m) filas.push('<li><span>Math</span><b>' + mM.score + ' → ' + obj.m + '</b><em>' + (obj.m - mM.score > 0 ? '+' + (obj.m - mM.score) : '✓') + '</em></li>');
+    [['Verbal', mRW, obj.rw], ['Math', mM, obj.m]].forEach(function(f){
+      var m = f[1]; if(!m) return;
+      if(m.score == null && m.parcial) filas.push('<li><span>' + f[0] + ' · solo módulo 1</span><b>' + m.parcial.ok + '/' + m.parcial.n + '</b><em class="' + (m.parcial.ok / m.parcial.n < 0.6 ? 'mal' : 'medio') + '">' + Math.round(100 * m.parcial.ok / m.parcial.n) + ' %</em></li>');
+      else if(f[2]) filas.push('<li><span>' + f[0] + '</span><b>' + m.score + ' → ' + f[2] + '</b><em>' + (f[2] - m.score > 0 ? '+' + (f[2] - m.score) : '✓') + '</em></li>');
+    });
     var flojos = st.rank.filter(function(r){ return r.n >= 2 && r.pct < 85; }).slice(0, 5);
     h += '<h3 class="li-h3">Lo que te falta</h3><ul class="li-falta">' + filas.join('') +
       flojos.map(function(r){
