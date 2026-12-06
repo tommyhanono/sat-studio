@@ -7554,6 +7554,63 @@ function liFichas(){
    5. la destreza que más puntos quita y que hoy no se ha practicado;
    6. el día antes del examen no se abre nada nuevo: repaso y descanso;
    7. si no queda nada: ritmo con reloj, y después «listo por hoy». */
+/* «Estimado» (5-dic, lo pidió Tommy la noche antes del examen): solo los dos
+   Module 2 difíciles, uno de verbal y uno de math, para medir el techo sin
+   hacer 2 horas. El Module 1 no se hace: para el puntaje se asume un Module 1
+   típico de quien llega al módulo difícil (21/27 y 17/22) y se suma lo que
+   saque en el difícil; la tabla de conversión es aproximada (ruta difícil) y la
+   pantalla lo dice. Se guarda aparte ('lockin-estimado'), no como mock numerado. */
+var HM_M1 = { rw: 21, math: 17 };
+var HM_TABLA = {
+  rw:   [[22,500],[26,540],[30,580],[34,620],[38,650],[42,690],[46,720],[50,760],[54,800]],
+  math: [[20,550],[23,580],[26,610],[29,640],[32,670],[35,700],[38,740],[41,770],[44,800]]
+};
+function hmEscala(sec, raw){
+  var t = HM_TABLA[sec];
+  if(raw <= t[0][0]) return Math.max(200, Math.round((t[0][1] - (t[0][0] - raw) * 10) / 10) * 10);
+  for(var i = 1; i < t.length; i++){
+    if(raw <= t[i][0]){ var a = t[i - 1], b = t[i]; return Math.round((a[1] + (b[1] - a[1]) * (raw - a[0]) / (b[0] - a[0])) / 10) * 10; }
+  }
+  return 800;
+}
+function startHardMods(){
+  var used = {}, seed = 900 + Math.floor(Math.random() * 1000);
+  MOCK = { active:true, kind:'hm2', hard:false, extreme:false, real:true, num:null, seed:seed, stage:'rw2', used:used, results:{}, paths:{ rw:'hard', math:'hard' }, time:0, mods:{}, cw:null };
+  var rw = assembleModule('rw', 'realhard', MOCK_RW, used, mockRnd(2));
+  if(rw.length < 12){ MOCK = null; toast('Not enough questions loaded for this test.', true); return; }
+  MOCK.mods.rw2 = makeModuleSet('rw', rw, 'Hard Module 2');
+  mockScreen('<div class="mock-card"><div class="mock-kicker">Estimado · 2 módulos difíciles</div>' +
+    '<h1>Solo los Module 2 difíciles</h1>' +
+    '<p>Los dos módulos que deciden un 1450: el Module 2 difícil de verbal y el de math, con el reloj real. Sin teléfono.</p>' +
+    '<ol class="mock-steps"><li><strong>Reading &amp; Writing</strong>: ' + rw.length + ' preguntas · 32 min.</li>' +
+    '<li><strong>Math</strong>: ' + MOCK_MATH + ' preguntas · 35 min. Desmos en la barra.</li></ol>' +
+    '<p class="mock-note">El estimado asume un Module 1 normal de quien llega al módulo difícil (21/27 y 17/22) y le suma lo que saques aquí.</p>' +
+    '<div class="mock-btns"><button class="btn-ghost" id="mock-cancel">Cancelar</button><button class="btn-primary" id="mock-next">Empezar verbal</button></div></div>');
+  $('#mock-next').addEventListener('click', function(){ _beginSession(MOCK.mods.rw2, 'exam'); });
+  $('#mock-cancel').addEventListener('click', function(){ MOCK = null; goHome(); });
+}
+function hmFinish(){
+  var rwR = MOCK.results.rw2 || [], mR = MOCK.results.math2 || [];
+  var okRW = rwR.filter(function(r){ return r.ok; }).length, okM = mR.filter(function(r){ return r.ok; }).length;
+  var rwScore = hmEscala('rw', HM_M1.rw + okRW), mathScore = hmEscala('math', HM_M1.math + okM), total = rwScore + mathScore;
+  var allR = rwR.concat(mR);
+  MOCK.active = false;
+  saveSession({
+    date: todayStr(), setId: 'lockin-estimado', setTitle: 'Estimado · 2 módulos difíciles', mode: 'exam',
+    score: okRW + okM, total: allR.length, timeUsed: MOCK.time || 0, expired: false,
+    mock: { kind:'full', hm2:true, real:true, num:null, max:1600, total:total, rwScore:rwScore, mathScore:mathScore, rwPath:'hard', mathPath:'hard', rwHard:okRW + '/' + rwR.length, mathHard:okM + '/' + mR.length },
+    perQuestion: allR.map(function(r){ return { qid:r.q.id, setId:r.q._setId, domain:r.q.domain, skill:r.q.skill, difficulty:r.q.difficulty, ok:r.ok, user:r.user, correct: r.q.type==='spr'?r.q.answer:r.q.correct, sk:(skillOf(r.q)||{}).k||null }; })
+  });
+  var meta = liNum(liMd().target_score) || 1450;
+  var review = allR.map(function(r){ return renderResQ(r); }).join('');
+  mockScreen('<div class="mres-wrap"><div class="mres-head"><div class="mock-kicker">Tu estimado · solo módulos difíciles</div>' +
+    '<div class="mres-total"><span class="mres-big">' + total + '</span><span class="mres-out">/ 1600</span></div>' +
+    '<div class="mres-range">Verbal difícil: <b>' + okRW + '/' + rwR.length + '</b> → ~' + rwScore + ' · Math difícil: <b>' + okM + '/' + mR.length + '</b> → ~' + mathScore + '</div>' +
+    '<div class="mres-range">Meta ' + meta + ': ' + (total >= meta ? '<b>estás ahí.</b>' : 'te faltan <b>' + (meta - total) + '</b>.') + ' Es aproximado: asume un Module 1 bueno (21/27 y 17/22), así que mañana el Module 1 tiene que salir así.</div>' +
+    '<div class="mock-btns"><button class="btn-primary" id="mres-home">← Volver a Lock In</button></div></div>' +
+    '<h3 class="mres-h">Cada pregunta con tu respuesta y la explicación</h3><div id="mres-list">' + review + '</div></div>');
+  $('#mres-home').addEventListener('click', function(){ goHome(); });
+}
 function liPaso(st, faltan, hechos){
   var hoy = liISO(liHoy()), k = function(x){ return hoy + '|' + x; };
   var mockDe = function(sec){ return st.mocks.some(function(e){ return e.mock.kind === sec || e.mock.kind === 'full'; }); };
@@ -7563,6 +7620,9 @@ function liPaso(st, faltan, hechos){
     var seed = kind === 'rw' ? 100 + num : (kind === 'math' ? 600 + num : 500 + num);
     return { run: function(){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = null; startMock(kind, num, seed, real ? 'real' : undefined); }, cta: 'Empezar el mock' };
   }
+  var estHoy = getHistory().some(function(e){ return e.setId === 'lockin-estimado' && String(e.date || '').slice(0, 10) === hoy; });
+  if(!estHoy) return { t: 'Tu estimado: los 2 módulos difíciles', d: 'Solo el Module 2 difícil de verbal (32 min) y el de math (35 min), de corrido. Al final te da tu puntaje estimado contra la meta y cada pregunta con su explicación.',
+    cta: 'Empezar', run: function(){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = null; startHardMods(); } };
   if(!mockDe('rw')) return Object.assign(mock('rw'), { t: 'Mock de verbal', d: 'Completo y de corrido: 2 módulos de 32 min, sin teléfono. Esto mide dónde estás hoy; todo lo que viene después sale de aquí.' });
   if(!mockDe('math')) return Object.assign(mock('math'), { t: 'Mock de math', d: 'Completo y de corrido: 2 módulos de 35 min, con la forma difícil real. Desmos abierto.' });
   var fullHoy = st.mocks.some(function(e){ return e.mock.kind === 'full' && String(e.date || '').slice(0, 10) === hoy; });
@@ -8381,6 +8441,13 @@ function mockCapture(g){
     mockTransition('Reading &amp; Writing — Module 2', 'Second and final Reading &amp; Writing module. Keep going.', 32, rw2.length, function(){ _beginSession(MOCK.mods.rw2,'exam'); });
   } else if(st === 'rw2'){
     if(MOCK.kind === 'rw'){ mockFinish(); return; }
+    if(MOCK.kind === 'hm2'){
+      var hm = assembleModule('math', 'realhard', MOCK_MATH, MOCK.used, mockRnd(4));
+      MOCK.mods.math2 = makeModuleSet('math', hm, 'Hard Module 2');
+      MOCK.stage = 'math2';
+      mockTransition('Math — Hard Module 2', 'Second and last module: the hard Math Module 2. Desmos is in the toolbar.', 35, hm.length, function(){ _beginSession(MOCK.mods.math2,'exam'); });
+      return;
+    }
     MOCK.stage = 'math1';
     mockBreak(function(){
       var m1 = assembleModule('math', MOCK.extreme?'extreme':MOCK.real?'tough':(MOCK.hard?'hard':'mixed'), MOCK_MATH, MOCK.used, mockRnd(3));
@@ -8395,6 +8462,7 @@ function mockCapture(g){
     MOCK.stage = 'math2';
     mockTransition('Math — Module 2', 'Second and final Math module. Last one!', 35, m2.length, function(){ _beginSession(MOCK.mods.math2,'exam'); });
   } else if(st === 'math2'){
+    if(MOCK.kind === 'hm2'){ hmFinish(); return; }
     mockFinish();
   }
 }
