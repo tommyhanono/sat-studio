@@ -7623,6 +7623,10 @@ function liPaso(st, faltan, hechos){
   var estHoy = getHistory().some(function(e){ return e.setId === 'lockin-estimado' && String(e.date || '').slice(0, 10) === hoy; });
   if(!estHoy) return { t: 'Tu estimado: los 2 módulos difíciles', d: 'Solo el Module 2 difícil de verbal (32 min) y el de math (35 min), de corrido. Al final te da tu puntaje estimado contra la meta y cada pregunta con su explicación.',
     cta: 'Empezar', run: function(){ LOCKIN_VOLVER = true; LOCKIN_BLOQUE = null; startHardMods(); } };
+  /* Después del estimado: la lección de verbal (5-dic, armada con los tipos del
+     quiz que le pasaron a Tommy). Vive fuera de la app, en sat-gramatica. */
+  if(!hechos[k('verbal')]) return { t: 'Lección: un método por tipo de verbal', d: 'Los 9 tipos de pregunta de verbal que salieron en el quiz que te pasaron: el método de cada uno, la trampa, y 21 preguntas nuevas con explicación. ~25 min.',
+    cta: 'Abrir la lección', run: function(){ liMarcar(k('verbal'), true); window.open('https://sat-gramatica.vercel.app/verbal.html', '_blank', 'noopener'); openLockin(); } };
   if(!mockDe('rw')) return Object.assign(mock('rw'), { t: 'Mock de verbal', d: 'Completo y de corrido: 2 módulos de 32 min, sin teléfono. Esto mide dónde estás hoy; todo lo que viene después sale de aquí.' });
   if(!mockDe('math')) return Object.assign(mock('math'), { t: 'Mock de math', d: 'Completo y de corrido: 2 módulos de 35 min, con la forma difícil real. Desmos abierto.' });
   var fullHoy = st.mocks.some(function(e){ return e.mock.kind === 'full' && String(e.date || '').slice(0, 10) === hoy; });
